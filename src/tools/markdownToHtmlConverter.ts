@@ -600,7 +600,7 @@ class MarkdownToHtmlConverter {
           originalFormat: 'markdown',
           targetFormat: 'html',
           stylesPreserved: this.options.preserveStyles ?? false,
-      theme: this.options.theme ?? 'default',
+          theme: this.options.theme ?? 'default',
           converter: 'markdown-to-html-converter',
           contentLength: completeHtml.length,
           ...stats,

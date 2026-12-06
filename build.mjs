@@ -2,21 +2,21 @@
 
 import { build } from 'esbuild';
 import { wasmLoader } from 'esbuild-plugin-wasm';
-import { promises as fs } from 'fs';  // 使用异步 fs
+import { promises as fs } from 'fs'; // 使用异步 fs
 import { resolve } from 'path';
 
 // 异步读取和解析 package.json
 let pkg;
 try {
   const packagePath = './package.json';
-  const stats = await fs.stat(packagePath);  // 改为异步
-  
+  const stats = await fs.stat(packagePath); // 改为异步
+
   // 限制文件大小防止 DoS
   if (stats.size > 1024 * 1024) {
     throw new Error('package.json file is too large');
   }
-  
-  const packageContent = await fs.readFile(packagePath, 'utf8');  // 改为异步
+
+  const packageContent = await fs.readFile(packagePath, 'utf8'); // 改为异步
   pkg = JSON.parse(packageContent);
 } catch (error) {
   process.exit(1);
@@ -25,14 +25,14 @@ try {
 // 异步确保 dist 目录存在
 try {
   const distPath = resolve('./dist');
-  
+
   // 验证路径安全性
   if (!distPath.startsWith(resolve('./'))) {
     throw new Error('Invalid directory path');
   }
-  
+
   // 使用异步操作，支持递归创建
-  await fs.mkdir(distPath, { recursive: true });  // 改为异步且 recursive: true
+  await fs.mkdir(distPath, { recursive: true }); // 改为异步且 recursive: true
 } catch (error) {
   process.exit(1);
 }

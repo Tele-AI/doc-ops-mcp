@@ -93,13 +93,13 @@ class OOXMLParser {
   private tempImageId = 0;
 
   constructor() {
-    this.parser = new xml2js.Parser({ 
-      explicitArray: false, 
+    this.parser = new xml2js.Parser({
+      explicitArray: false,
       mergeAttrs: true,
       normalize: true,
-      normalizeTags: true
+      normalizeTags: true,
     });
-    
+
     // 存储解析后的数据
     this.styles = {};
     this.numbering = {};
@@ -107,13 +107,13 @@ class OOXMLParser {
     this.themes = {};
     this.settings = {};
     this.media = {};
-    
+
     // 样式映射缓存
     this.styleCache = new Map();
     this.numberingCache = new Map();
     this.imageCache = new Map();
     // 移除了listCounters初始化
-    
+
     // 设置缓存目录和输出目录
     this.cacheDir = process.env.CACHE_DIR || process.env.OUTPUT_DIR || '';
     this.outputDir = process.env.OUTPUT_DIR || '';
@@ -122,10 +122,13 @@ class OOXMLParser {
   /**
    * 主解析入口
    */
-  async parseDocx(docxPath: string, outputDir?: string): Promise<{ html: string; css: string; media: Record<string, any> }> {
+  async parseDocx(
+    docxPath: string,
+    outputDir?: string
+  ): Promise<{ html: string; css: string; media: Record<string, any> }> {
     try {
       console.log('🚀 开始自定义OOXML解析器转换...');
-      
+
       // 设置输出目录和缓存目录
       if (outputDir) {
         this.outputDir = outputDir;
@@ -133,19 +136,19 @@ class OOXMLParser {
         // 如果没有设置输出目录，使用临时目录
         this.outputDir = path.dirname(docxPath);
       }
-      
+
       // 设置缓存目录，优先使用环境变量CACHE_DIR
       if (!this.cacheDir) {
         this.cacheDir = process.env.CACHE_DIR || this.outputDir;
       }
-      
+
       console.log('📂 缓存目录:', this.cacheDir);
       console.log('📂 输出目录:', this.outputDir);
-      
+
       // 1. 读取并解压DOCX文件
       const data = await fs.readFile(docxPath);
       const zip = await JSZip.loadAsync(data);
-      
+
       // 2. 并行加载所有必要的XML文件
       await Promise.all([
         this.loadStyles(zip),
@@ -153,32 +156,32 @@ class OOXMLParser {
         this.loadRelationships(zip),
         this.loadThemes(zip),
         this.loadSettings(zip),
-        this.loadMedia(zip)
+        this.loadMedia(zip),
       ]);
-      
+
       // 3. 解析主文档
       const documentXml = await this.getFileContent(zip, 'word/document.xml');
       if (!documentXml) {
         throw new Error('无法找到主文档 word/document.xml');
       }
       const document = await this.parseXml(documentXml);
-      
+
       // 4. 构建DOM树
       const dom = await this.buildDocumentDOM(document);
-      
+
       // 5. 生成HTML
       const html = this.renderToHTML(dom);
-      
+
       // 6. 复制图片到输出目录
       await this.copyImagesToOutput();
-      
+
       console.log('✅ 自定义OOXML解析器转换完成');
       console.log(`📊 处理了 ${this.imageCache.size} 张图片`);
-      
+
       return {
         html,
         css: this.generateCSS(),
-        media: this.media
+        media: this.media,
       };
     } catch (error: any) {
       console.error('❌ OOXML解析器转换失败:', error);
@@ -210,13 +213,13 @@ class OOXMLParser {
 
     // 生成绝对路径（file:// 协议）
     const relativePath = `file://${filepath}`;
-    
+
     // 缓存映射关系
     this.imageCache.set(relationId, relativePath);
-    
+
     console.log(`💾 图片已缓存: ${relationId} -> ${filepath}`);
     console.log(`🔗 相对路径: ${relativePath}`);
-    
+
     return relativePath;
   }
 
@@ -237,7 +240,7 @@ class OOXMLParser {
     }
 
     console.log(`📸 开始复制 ${this.imageCache.size} 张图片到输出目录...`);
-    
+
     // 创建输出目录下的images文件夹
     const outputImagesDir = path.join(this.outputDir, 'images');
     await fs.mkdir(outputImagesDir, { recursive: true });
@@ -246,7 +249,7 @@ class OOXMLParser {
       try {
         const sourcePath = path.join(this.cacheDir, relativePath);
         const targetPath = path.join(this.outputDir, relativePath);
-        
+
         // 检查源文件是否存在
         try {
           await fs.access(sourcePath);
@@ -254,7 +257,7 @@ class OOXMLParser {
           console.log(`⚠️ 源图片不存在: ${sourcePath}`);
           continue;
         }
-        
+
         // 复制文件
         await fs.copyFile(sourcePath, targetPath);
         console.log(`✅ 图片已复制: ${relativePath}`);
@@ -262,7 +265,7 @@ class OOXMLParser {
         console.error(`❌ 复制图片失败 ${relativePath}:`, error);
       }
     }
-    
+
     console.log('📸 图片复制完成');
   }
 
@@ -276,29 +279,29 @@ class OOXMLParser {
         console.log('⚠️ 未找到样式文件，使用默认样式');
         return;
       }
-      
+
       const result = await this.parseXml(stylesXml);
-      
+
       if (result && result['w:styles']) {
         const styles = result['w:styles'];
-        
+
         // 解析文档默认样式
         if (styles['w:docdefaults']) {
           this.styles.defaults = this.parseDocDefaults(styles['w:docdefaults']);
         }
-        
+
         // 解析所有样式定义
-        const styleList = Array.isArray(styles['w:style']) 
-          ? styles['w:style'] 
+        const styleList = Array.isArray(styles['w:style'])
+          ? styles['w:style']
           : [styles['w:style']].filter(Boolean);
-          
+
         styleList.forEach(style => {
           if (style && style['w:styleid']) {
             const styleId = style['w:styleid'];
             this.styles[styleId] = this.parseStyleDefinition(style);
           }
         });
-        
+
         console.log(`📊 解析了 ${Object.keys(this.styles).length} 个样式`);
       }
     } catch (e: any) {
@@ -314,19 +317,19 @@ class OOXMLParser {
       type: 'default',
       name: 'Document Defaults',
       basedOn: null,
-      css: {}
+      css: {},
     };
-    
+
     // 解析默认段落属性
     if (docDefaults['w:pprdefault'] && docDefaults['w:pprdefault']['w:ppr']) {
       Object.assign(def.css, this.parseParagraphProperties(docDefaults['w:pprdefault']['w:ppr']));
     }
-    
+
     // 解析默认字符属性
     if (docDefaults['w:rprdefault'] && docDefaults['w:rprdefault']['w:rpr']) {
       Object.assign(def.css, this.parseRunProperties(docDefaults['w:rprdefault']['w:rpr']));
     }
-    
+
     return def;
   }
 
@@ -338,19 +341,19 @@ class OOXMLParser {
       type: style['w:type'] || 'paragraph',
       name: style['w:name'] ? style['w:name']['w:val'] : '',
       basedOn: style['w:basedon'] ? style['w:basedon']['w:val'] : null,
-      css: {}
+      css: {},
     };
-    
+
     // 解析段落属性
     if (style['w:ppr']) {
       Object.assign(def.css, this.parseParagraphProperties(style['w:ppr']));
     }
-    
+
     // 解析字符属性
     if (style['w:rpr']) {
       Object.assign(def.css, this.parseRunProperties(style['w:rpr']));
     }
-    
+
     return def;
   }
 
@@ -359,13 +362,13 @@ class OOXMLParser {
    */
   parseParagraphProperties(pPr: any): Record<string, string> {
     const css: Record<string, string> = {};
-    
+
     // 对齐方式
     if (pPr['w:jc']) {
       const align = pPr['w:jc']['w:val'];
       css['text-align'] = this.mapAlignment(align);
     }
-    
+
     // 缩进
     if (pPr['w:ind']) {
       const ind = pPr['w:ind'];
@@ -379,7 +382,7 @@ class OOXMLParser {
         css['text-indent'] = this.twipToPixel(ind['w:firstline']) + 'px';
       }
     }
-    
+
     // 行距 - 优化行距计算
     if (pPr['w:spacing']) {
       const spacing = pPr['w:spacing'];
@@ -400,12 +403,12 @@ class OOXMLParser {
         css['margin-bottom'] = Math.max(0, this.twipToPixel(spacing['w:after'])) + 'px';
       }
     }
-    
+
     // 边框
     if (pPr['w:pbdr']) {
       css.border = this.parseBorders(pPr['w:pbdr']);
     }
-    
+
     // 背景色
     if (pPr['w:shd']) {
       const shd = pPr['w:shd'];
@@ -418,13 +421,13 @@ class OOXMLParser {
         }
       }
     }
-    
+
     // 处理运行属性中的字体大小
     if (pPr['w:rPr']) {
       const runProps = this.parseRunProperties(pPr['w:rPr']);
       Object.assign(css, runProps);
     }
-    
+
     return css;
   }
 
@@ -433,12 +436,12 @@ class OOXMLParser {
    */
   parseRunProperties(rPr: any): Record<string, string> {
     const css: Record<string, string> = {};
-    
+
     // 字体
     if (rPr['w:rfonts']) {
       const fonts = rPr['w:rfonts'];
       const fontList: string[] = [];
-      
+
       // 优先使用ASCII字体，然后是东亚字体
       if (fonts['w:ascii']) fontList.push(`"${fonts['w:ascii']}"`);
       if (fonts['w:eastAsia'] && fonts['w:eastAsia'] !== fonts['w:ascii']) {
@@ -447,37 +450,37 @@ class OOXMLParser {
       if (fonts['w:hAnsi'] && fonts['w:hAnsi'] !== fonts['w:ascii']) {
         fontList.push(`"${fonts['w:hAnsi']}"`);
       }
-      
+
       // 添加默认字体
       fontList.push('"Microsoft YaHei"', '"SimSun"', 'sans-serif');
-      
+
       if (fontList.length > 0) {
         css['font-family'] = fontList.join(', ');
       }
     }
-    
+
     // 字号 - 修复字号解析
     if (rPr['w:sz']) {
       const size = rPr['w:sz']['w:val'] || rPr['w:sz'];
       if (size) {
         const sizeNum = parseInt(size);
         if (!isNaN(sizeNum) && sizeNum > 0) {
-          css['font-size'] = (sizeNum / 2) + 'pt';
+          css['font-size'] = sizeNum / 2 + 'pt';
         }
       }
     }
-    
+
     // 东亚字体字号
     if (rPr['w:szCs']) {
       const size = rPr['w:szCs']['w:val'] || rPr['w:szCs'];
       if (size && !css['font-size']) {
         const sizeNum = parseInt(size);
         if (!isNaN(sizeNum) && sizeNum > 0) {
-          css['font-size'] = (sizeNum / 2) + 'pt';
+          css['font-size'] = sizeNum / 2 + 'pt';
         }
       }
     }
-    
+
     // 加粗 - 修复逻辑
     if (rPr['w:b']) {
       const boldVal = rPr['w:b']['w:val'];
@@ -486,7 +489,7 @@ class OOXMLParser {
         css['font-weight'] = 'bold';
       }
     }
-    
+
     // 东亚字体加粗
     if (rPr['w:bCs']) {
       const boldVal = rPr['w:bCs']['w:val'];
@@ -494,7 +497,7 @@ class OOXMLParser {
         css['font-weight'] = 'bold';
       }
     }
-    
+
     // 斜体
     if (rPr['w:i']) {
       const v = rPr['w:i']['w:val'];
@@ -502,7 +505,7 @@ class OOXMLParser {
         css['font-style'] = 'italic';
       }
     }
-    
+
     // 下划线
     if (rPr['w:u']) {
       const uType = rPr['w:u']['w:val'] || 'single';
@@ -513,19 +516,19 @@ class OOXMLParser {
         }
       }
     }
-    
+
     // 删除线 - 修复逻辑，只有明确设置为true或存在且没有val属性时才添加删除线
-  if (rPr['w:strike']) {
-    const strikeVal = rPr['w:strike']['w:val'];
-    if (strikeVal === undefined || strikeVal === 'true' || strikeVal === '1') {
-      if (css['text-decoration']) {
-        css['text-decoration'] += ' line-through';
-      } else {
-        css['text-decoration'] = 'line-through';
+    if (rPr['w:strike']) {
+      const strikeVal = rPr['w:strike']['w:val'];
+      if (strikeVal === undefined || strikeVal === 'true' || strikeVal === '1') {
+        if (css['text-decoration']) {
+          css['text-decoration'] += ' line-through';
+        } else {
+          css['text-decoration'] = 'line-through';
+        }
       }
     }
-  }
-    
+
     // 颜色
     if (rPr['w:color']) {
       const color = rPr['w:color']['w:val'] || rPr['w:color'];
@@ -537,7 +540,7 @@ class OOXMLParser {
         }
       }
     }
-    
+
     // 高亮
     if (rPr['w:highlight']) {
       const highlight = rPr['w:highlight']['w:val'] || rPr['w:highlight'];
@@ -545,7 +548,7 @@ class OOXMLParser {
         css['background-color'] = this.mapHighlightColor(highlight);
       }
     }
-    
+
     // 背景色（shading）
     if (rPr['w:shd']) {
       const shd = rPr['w:shd'];
@@ -557,7 +560,7 @@ class OOXMLParser {
         }
       }
     }
-    
+
     // 上下标
     if (rPr['w:vertAlign']) {
       const align = rPr['w:vertAlign']['w:val'];
@@ -569,7 +572,7 @@ class OOXMLParser {
         css['font-size'] = '0.8em';
       }
     }
-    
+
     return css;
   }
 
@@ -601,9 +604,9 @@ class OOXMLParser {
         console.log('⚠️ 未找到编号文件');
         return;
       }
-      
+
       const result = await this.parseXml(numberingXml);
-      
+
       // 尝试不同的属性名格式
       let numbering = null;
       if (result && result['w:numbering']) {
@@ -611,38 +614,49 @@ class OOXMLParser {
       } else if (result && result['numbering']) {
         numbering = result['numbering'];
       }
-      
+
       if (numbering) {
-        
         // 解析抽象编号定义
         let abstractNums: any = numbering['w:abstractnum'] || numbering['abstractnum'];
         if (abstractNums) {
-          abstractNums = Array.isArray(abstractNums) ? abstractNums : [abstractNums].filter(Boolean);
-          
+          abstractNums = Array.isArray(abstractNums)
+            ? abstractNums
+            : [abstractNums].filter(Boolean);
+
           abstractNums.forEach(abstractNum => {
-            const id = abstractNum['w:abstractNumId'] || abstractNum['w:abstractnumid'] || abstractNum['abstractnumid'] || abstractNum['abstractNumId'];
+            const id =
+              abstractNum['w:abstractNumId'] ||
+              abstractNum['w:abstractnumid'] ||
+              abstractNum['abstractnumid'] ||
+              abstractNum['abstractNumId'];
             if (id) {
               this.numbering[id] = this.parseAbstractNumbering(abstractNum);
             }
           });
         }
-        
+
         // 解析编号实例
         let nums: any = numbering['w:num'] || numbering['num'];
         if (nums) {
           nums = Array.isArray(nums) ? nums : [nums].filter(Boolean);
-          
+
           nums.forEach(num => {
             const numId = num['w:numId'] || num['w:numid'] || num['numid'] || num['numId'];
-            const abstractNumId = num['w:abstractNumId'] || num['w:abstractnumid'] || num['abstractnumid'] || num['abstractNumId'];
-            const abstractId = abstractNumId ? (abstractNumId['w:val'] || abstractNumId['val'] || abstractNumId) : null;
-            
+            const abstractNumId =
+              num['w:abstractNumId'] ||
+              num['w:abstractnumid'] ||
+              num['abstractnumid'] ||
+              num['abstractNumId'];
+            const abstractId = abstractNumId
+              ? abstractNumId['w:val'] || abstractNumId['val'] || abstractNumId
+              : null;
+
             if (numId && abstractId) {
               this.numberingCache.set(numId, abstractId);
             }
           });
         }
-        
+
         console.log(`📊 解析了 ${Object.keys(this.numbering).length} 个编号定义`);
       }
     } catch (e: any) {
@@ -655,23 +669,23 @@ class OOXMLParser {
    */
   parseAbstractNumbering(abstractNum: any): NumberingDefinition {
     const levels: NumberingDefinition = {};
-    
+
     if (abstractNum['w:lvl']) {
-      const lvls = Array.isArray(abstractNum['w:lvl']) 
-        ? abstractNum['w:lvl'] 
+      const lvls = Array.isArray(abstractNum['w:lvl'])
+        ? abstractNum['w:lvl']
         : [abstractNum['w:lvl']].filter(Boolean);
-        
+
       lvls.forEach(lvl => {
         const level = lvl['w:ilvl'] || '0';
         levels[level] = {
           start: lvl['w:start'] ? lvl['w:start']['w:val'] : '1',
           numFmt: lvl['w:numfmt'] ? lvl['w:numfmt']['w:val'] : 'decimal',
           text: lvl['w:lvltext'] ? lvl['w:lvltext']['w:val'] : '',
-          indent: lvl['w:ppr'] ? this.parseParagraphProperties(lvl['w:ppr']) : {}
+          indent: lvl['w:ppr'] ? this.parseParagraphProperties(lvl['w:ppr']) : {},
         };
       });
     }
-    
+
     return levels;
   }
 
@@ -685,9 +699,9 @@ class OOXMLParser {
         console.log('⚠️ 未找到关系文件');
         return;
       }
-      
+
       const result = await this.parseXml(relsXml);
-      
+
       // 尝试不同的属性名格式（大小写）
       let relationshipArray = null;
       if (result && result['Relationships'] && result['Relationships']['Relationship']) {
@@ -695,18 +709,18 @@ class OOXMLParser {
       } else if (result && result['relationships'] && result['relationships']['relationship']) {
         relationshipArray = result['relationships']['relationship'];
       }
-      
+
       if (relationshipArray) {
         const relationships = Array.isArray(relationshipArray)
           ? relationshipArray
           : [relationshipArray].filter(Boolean);
-          
+
         relationships.forEach(rel => {
           if (rel['Id'] && rel['Target']) {
             this.relationships[rel['Id']] = rel['Target'];
           }
         });
-        
+
         console.log(`📊 解析了 ${Object.keys(this.relationships).length} 个关系`);
       }
     } catch (e: any) {
@@ -724,10 +738,10 @@ class OOXMLParser {
         console.log('⚠️ 未找到主题文件');
         return;
       }
-      
+
       const result = await this.parseXml(themeXml);
       this.themes = result || {};
-      
+
       console.log('📊 主题文件解析完成');
     } catch (e: any) {
       console.log('⚠️ 主题文件解析失败:', e.message);
@@ -744,10 +758,10 @@ class OOXMLParser {
         console.log('⚠️ 未找到设置文件');
         return;
       }
-      
+
       const result = await this.parseXml(settingsXml);
       this.settings = result || {};
-      
+
       console.log('📊 设置文件解析完成');
     } catch (e: any) {
       console.log('⚠️ 设置文件解析失败:', e.message);
@@ -759,10 +773,10 @@ class OOXMLParser {
    */
   async loadMedia(zip: any): Promise<void> {
     try {
-      const mediaFiles = Object.keys(zip.files).filter(filename => 
+      const mediaFiles = Object.keys(zip.files).filter(filename =>
         filename.startsWith('word/media/')
       );
-      
+
       for (const filename of mediaFiles) {
         const file = zip.files[filename];
         if (!file.dir) {
@@ -770,7 +784,7 @@ class OOXMLParser {
           this.media[filename] = data;
         }
       }
-      
+
       console.log(`📊 解析了 ${Object.keys(this.media).length} 个媒体文件`);
     } catch (e: any) {
       console.log('⚠️ 媒体文件解析失败:', e.message);
@@ -783,7 +797,7 @@ class OOXMLParser {
   async buildDocumentDOM(document: any): Promise<any[]> {
     const body = document['w:document']['w:body'];
     const dom: any[] = [];
-    
+
     // 如果body是数组，按顺序处理所有元素
     if (Array.isArray(body)) {
       for (const element of body) {
@@ -792,25 +806,27 @@ class OOXMLParser {
     } else {
       // 如果body是对象，需要按照XML中的顺序处理元素
       // 先收集所有元素并按照它们在XML中的顺序排序
-      const elements: Array<{type: string, data: any, order: number}> = [];
+      const elements: Array<{ type: string; data: any; order: number }> = [];
       let order = 0;
-      
+
       // 处理段落
       if (body['w:p']) {
         const paragraphs = Array.isArray(body['w:p']) ? body['w:p'] : [body['w:p']].filter(Boolean);
         for (const p of paragraphs) {
-          elements.push({type: 'paragraph', data: p, order: order++});
+          elements.push({ type: 'paragraph', data: p, order: order++ });
         }
       }
-      
+
       // 处理表格
       if (body['w:tbl']) {
-        const tables = Array.isArray(body['w:tbl']) ? body['w:tbl'] : [body['w:tbl']].filter(Boolean);
+        const tables = Array.isArray(body['w:tbl'])
+          ? body['w:tbl']
+          : [body['w:tbl']].filter(Boolean);
         for (const tbl of tables) {
-          elements.push({type: 'table', data: tbl, order: order++});
+          elements.push({ type: 'table', data: tbl, order: order++ });
         }
       }
-      
+
       // 按顺序处理元素
       elements.sort((a, b) => a.order - b.order);
       for (const element of elements) {
@@ -823,10 +839,10 @@ class OOXMLParser {
         }
       }
     }
-    
+
     return dom;
   }
-  
+
   /**
    * 处理body中的单个元素
    */
@@ -845,23 +861,23 @@ class OOXMLParser {
    */
   async buildParagraph(p: any): Promise<ParagraphNode | null> {
     if (!p) return null;
-    
+
     const paragraph: ParagraphNode = {
       type: 'paragraph',
       style: {},
       children: [],
-      numbering: null
+      numbering: null,
     };
-    
+
     // 解析段落属性
     if (p['w:ppr']) {
       paragraph.style = this.parseParagraphProperties(p['w:ppr']);
-      
+
       // 检查是否是列表项
       if (p['w:ppr']['w:numpr']) {
         paragraph.numbering = this.parseNumberingProperties(p['w:ppr']['w:numpr']);
       }
-      
+
       // 检查段落样式引用
       if (p['w:ppr']['w:pstyle']) {
         const styleId = p['w:ppr']['w:pstyle']['w:val'];
@@ -870,7 +886,7 @@ class OOXMLParser {
         }
       }
     }
-    
+
     // 解析文本内容
     if (p['w:r']) {
       const runs = Array.isArray(p['w:r']) ? p['w:r'] : [p['w:r']].filter(Boolean);
@@ -879,16 +895,18 @@ class OOXMLParser {
         if (run) paragraph.children.push(run);
       }
     }
-    
+
     // 处理特殊元素（如超链接）
     if (p['w:hyperlink']) {
-      const hyperlinks = Array.isArray(p['w:hyperlink']) ? p['w:hyperlink'] : [p['w:hyperlink']].filter(Boolean);
+      const hyperlinks = Array.isArray(p['w:hyperlink'])
+        ? p['w:hyperlink']
+        : [p['w:hyperlink']].filter(Boolean);
       for (const link of hyperlinks) {
         const hyperlinkNode = await this.buildHyperlink(link);
         if (hyperlinkNode) paragraph.children.push(hyperlinkNode);
       }
     }
-    
+
     return paragraph;
   }
 
@@ -897,14 +915,14 @@ class OOXMLParser {
    */
   parseNumberingProperties(numPr: any): { numId: string; level: string } | null {
     if (!numPr) return null;
-    
+
     const numId = numPr['w:numid'] ? numPr['w:numid']['w:val'] : null;
     const level = numPr['w:ilvl'] ? numPr['w:ilvl']['w:val'] : '0';
-    
+
     if (numId) {
       return { numId, level };
     }
-    
+
     return null;
   }
 
@@ -913,17 +931,17 @@ class OOXMLParser {
    */
   async buildRun(r: any): Promise<RunNode | ImageNode | null> {
     if (!r) return null;
-    
+
     const run: RunNode = {
       type: 'run',
       text: '',
-      style: {}
+      style: {},
     };
-    
+
     // 解析运行属性
     if (r['w:rpr']) {
       run.style = this.parseRunProperties(r['w:rpr']);
-      
+
       // 检查样式引用
       if (r['w:rpr']['w:rstyle']) {
         const styleId = r['w:rpr']['w:rstyle']['w:val'];
@@ -932,7 +950,7 @@ class OOXMLParser {
         }
       }
     }
-    
+
     // 提取文本
     if (r['w:t']) {
       if (typeof r['w:t'] === 'string') {
@@ -943,22 +961,22 @@ class OOXMLParser {
         run.text = r['w:t']['#text'];
       }
     }
-    
+
     // 处理制表符
     if (r['w:tab']) {
       run.text += '\t';
     }
-    
+
     // 处理换行
     if (r['w:br']) {
       run.type = 'break';
     }
-    
+
     // 处理图片
     if (r['w:drawing'] || r['w:pict']) {
       return await this.buildImage(r);
     }
-    
+
     return run;
   }
 
@@ -970,7 +988,7 @@ class OOXMLParser {
       type: 'image',
       src: '',
       alt: '',
-      style: {}
+      style: {},
     };
 
     console.log(`🖼️ 开始处理图片节点:`, JSON.stringify(r, null, 2));
@@ -983,14 +1001,14 @@ class OOXMLParser {
       image.src = await this.getImageData(relId);
       image.alt = imgData['o:title'] || imgData['alt'] || '';
     }
-    
+
     // 从drawing中提取图片
     if (r['w:drawing']) {
       const drawing = r['w:drawing'];
       const inline = drawing['wp:inline'] || drawing['wp:anchor'];
-      
+
       console.log(`🎨 处理 w:drawing 图片`);
-      
+
       if (inline) {
         // 获取尺寸
         const extent = inline['wp:extent'];
@@ -1001,7 +1019,7 @@ class OOXMLParser {
           image.style['height'] = height + 'px';
           console.log(`📏 图片尺寸: ${width}x${height}px`);
         }
-        
+
         // 获取图片数据
         const blip = this.findBlip(inline);
         if (blip && blip['r:embed']) {
@@ -1013,19 +1031,19 @@ class OOXMLParser {
         }
       }
     }
-    
+
     console.log(`🖼️ 图片处理结果:`, {
       src: image.src,
       alt: image.alt,
-      style: image.style
+      style: image.style,
     });
-    
+
     // 如果没有找到图片源，返回null
     if (!image.src) {
       console.log(`❌ 图片源为空，跳过此图片`);
       return null;
     }
-    
+
     return image;
   }
 
@@ -1034,19 +1052,19 @@ class OOXMLParser {
    */
   findBlip(element: any): any {
     if (!element) return null;
-    
+
     // 递归查找blip元素
     if (element['a:blip']) {
       return element['a:blip'];
     }
-    
+
     for (const key in element) {
       if (typeof element[key] === 'object') {
         const result = this.findBlip(element[key]);
         if (result) return result;
       }
     }
-    
+
     return null;
   }
 
@@ -1067,12 +1085,12 @@ class OOXMLParser {
       `word/${target}`,
       target,
       `word/media/${target.split('/').pop()}`,
-      `word/media/${target}`
+      `word/media/${target}`,
     ];
-    
+
     console.log(`🔍 尝试路径:`, possiblePaths);
     console.log(`📁 可用媒体文件:`, Object.keys(this.media));
-    
+
     for (const mediaPath of possiblePaths) {
       const mediaData = this.media[mediaPath];
       if (mediaData) {
@@ -1080,7 +1098,7 @@ class OOXMLParser {
         try {
           // 获取图片文件名
           const filename = path.basename(target);
-          
+
           // 保存图片到缓存并返回相对路径
           const storedPath = await this.saveImageToCache(filename, mediaData, relationId);
           return storedPath;
@@ -1100,12 +1118,12 @@ class OOXMLParser {
   getImageMimeType(filename: string): string {
     const ext = filename.split('.').pop()?.toLowerCase();
     const mimeTypes: Record<string, string> = {
-      'png': 'image/png',
-      'jpg': 'image/jpeg',
-      'jpeg': 'image/jpeg',
-      'gif': 'image/gif',
-      'bmp': 'image/bmp',
-      'svg': 'image/svg+xml'
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      gif: 'image/gif',
+      bmp: 'image/bmp',
+      svg: 'image/svg+xml',
     };
     return mimeTypes[ext || ''] || 'image/png';
   }
@@ -1117,15 +1135,15 @@ class OOXMLParser {
     const hyperlink: HyperlinkNode = {
       type: 'hyperlink',
       href: '',
-      children: []
+      children: [],
     };
-    
+
     // 获取链接地址
     if (link['r:id']) {
       const relationId = link['r:id'];
       hyperlink.href = this.relationships[relationId] || '';
     }
-    
+
     // 处理链接内容
     if (link['w:r']) {
       const runs = Array.isArray(link['w:r']) ? link['w:r'] : [link['w:r']].filter(Boolean);
@@ -1134,7 +1152,7 @@ class OOXMLParser {
         if (run) hyperlink.children.push(run);
       }
     }
-    
+
     return hyperlink;
   }
 
@@ -1143,18 +1161,18 @@ class OOXMLParser {
    */
   async buildTable(tbl: any): Promise<TableNode | null> {
     if (!tbl) return null;
-    
+
     const table: TableNode = {
       type: 'table',
       style: {},
-      rows: []
+      rows: [],
     };
-    
+
     // 解析表格属性
     if (tbl['w:tblpr']) {
       table.style = this.parseTableProperties(tbl['w:tblpr']);
     }
-    
+
     // 解析表格行
     if (tbl['w:tr']) {
       const rows = Array.isArray(tbl['w:tr']) ? tbl['w:tr'] : [tbl['w:tr']].filter(Boolean);
@@ -1163,7 +1181,7 @@ class OOXMLParser {
         if (row) table.rows.push(row);
       }
     }
-    
+
     return table;
   }
 
@@ -1173,25 +1191,25 @@ class OOXMLParser {
   parseTableProperties(tblPr: any): Record<string, string> {
     const css: Record<string, string> = {
       'border-collapse': 'collapse',
-      'width': '100%'
+      width: '100%',
     };
-    
+
     // 表格宽度
     if (tblPr['w:tblw']) {
       const width = tblPr['w:tblw'];
       if (width['w:type'] === 'pct') {
-        css['width'] = (parseInt(width['w:w']) / 50) + '%';
+        css['width'] = parseInt(width['w:w']) / 50 + '%';
       } else if (width['w:type'] === 'dxa') {
         css['width'] = this.twipToPixel(width['w:w']) + 'px';
       }
     }
-    
+
     // 表格边框
     if (tblPr['w:tblborders']) {
       const borders = tblPr['w:tblborders'];
       css['border'] = this.parseTableBorders(borders);
     }
-    
+
     // 表格对齐
     if (tblPr['w:jc']) {
       const align = tblPr['w:jc']['w:val'];
@@ -1201,7 +1219,7 @@ class OOXMLParser {
         css['margin-left'] = 'auto';
       }
     }
-    
+
     return css;
   }
 
@@ -1228,18 +1246,18 @@ class OOXMLParser {
    */
   async buildTableRow(tr: any): Promise<TableRowNode | null> {
     if (!tr) return null;
-    
+
     const row: TableRowNode = {
       type: 'tableRow',
       style: {},
-      cells: []
+      cells: [],
     };
-    
+
     // 解析行属性
     if (tr['w:trpr']) {
       row.style = this.parseTableRowProperties(tr['w:trpr']);
     }
-    
+
     // 解析单元格
     if (tr['w:tc']) {
       const cells = Array.isArray(tr['w:tc']) ? tr['w:tc'] : [tr['w:tc']].filter(Boolean);
@@ -1248,7 +1266,7 @@ class OOXMLParser {
         if (cell) row.cells.push(cell);
       }
     }
-    
+
     return row;
   }
 
@@ -1257,7 +1275,7 @@ class OOXMLParser {
    */
   parseTableRowProperties(trPr: any): Record<string, string> {
     const css: Record<string, string> = {};
-    
+
     // 行高
     if (trPr['w:trheight']) {
       const height = trPr['w:trheight'];
@@ -1265,7 +1283,7 @@ class OOXMLParser {
         css['height'] = this.twipToPixel(height['w:val']) + 'px';
       }
     }
-    
+
     return css;
   }
 
@@ -1274,19 +1292,19 @@ class OOXMLParser {
    */
   async buildTableCell(tc: any): Promise<TableCellNode | null> {
     if (!tc) return null;
-    
+
     const cell: TableCellNode = {
       type: 'tableCell',
       style: {},
       children: [],
       colspan: 1,
-      rowspan: 1
+      rowspan: 1,
     };
-    
+
     // 解析单元格属性
     if (tc['w:tcpr']) {
       const tcPr = tc['w:tcpr'];
-      
+
       // 合并单元格
       if (tcPr['w:gridspan']) {
         cell.colspan = parseInt(tcPr['w:gridspan']['w:val']);
@@ -1298,22 +1316,22 @@ class OOXMLParser {
           cell.rowspan = 0; // 被合并的单元格
         }
       }
-      
+
       // 单元格宽度
       if (tcPr['w:tcw']) {
         const width = tcPr['w:tcw'];
         if (width['w:type'] === 'pct') {
-          cell.style['width'] = (parseInt(width['w:w']) / 50) + '%';
+          cell.style['width'] = parseInt(width['w:w']) / 50 + '%';
         } else if (width['w:type'] === 'dxa') {
           cell.style['width'] = this.twipToPixel(width['w:w']) + 'px';
         }
       }
-      
+
       // 单元格边框
       if (tcPr['w:tcborders']) {
         cell.style['border'] = this.parseTableBorders(tcPr['w:tcborders']);
       }
-      
+
       // 背景色
       if (tcPr['w:shd']) {
         const fill = tcPr['w:shd']['w:fill'];
@@ -1322,7 +1340,7 @@ class OOXMLParser {
         }
       }
     }
-    
+
     // 解析单元格内容
     if (tc['w:p']) {
       const paragraphs = Array.isArray(tc['w:p']) ? tc['w:p'] : [tc['w:p']].filter(Boolean);
@@ -1331,7 +1349,7 @@ class OOXMLParser {
         if (paragraph) cell.children.push(paragraph);
       }
     }
-    
+
     return cell;
   }
 
@@ -1342,15 +1360,15 @@ class OOXMLParser {
     const htmlParts: string[] = [];
     const listStack: string[] = []; // 用于跟踪列表嵌套
     let lastWasListItem = false;
-    
+
     for (let i = 0; i < dom.length; i++) {
       const node = dom[i];
       const html = this.renderNode(node, listStack);
-      
+
       if (html) {
         // 检测当前是否为列表项
         const isCurrentListItem = html.includes('<li ');
-        
+
         // 如果上一个是列表项，当前不是列表项，需要关闭列表
         if (lastWasListItem && !isCurrentListItem && listStack.length > 0) {
           const listType = listStack.pop();
@@ -1358,12 +1376,12 @@ class OOXMLParser {
             htmlParts.push(`</${listType}>`);
           }
         }
-        
+
         htmlParts.push(html);
         lastWasListItem = isCurrentListItem;
       }
     }
-    
+
     // 关闭所有未关闭的列表
     while (listStack.length > 0) {
       const listType = listStack.pop();
@@ -1371,7 +1389,7 @@ class OOXMLParser {
         htmlParts.push(`</${listType}>`);
       }
     }
-    
+
     return this.wrapHTML(htmlParts.join('\n'));
   }
 
@@ -1398,61 +1416,70 @@ class OOXMLParser {
    */
   renderParagraph(paragraph: ParagraphNode, listStack: string[]): string {
     const style = this.cssToString(paragraph.style);
-    let content = this.renderChildren(paragraph.children);
-    
+    const content = this.renderChildren(paragraph.children);
+
     console.log(`📝 渲染段落: "${content.substring(0, 50)}...", 样式: ${style}`);
     console.log(`🔍 段落编号信息:`, paragraph.numbering);
-    
+
     // 处理空段落 - 保留空行以改善排版
     if (!content || content.trim() === '') {
       return '<p style="margin: 12px 0; height: 1.2em;">&nbsp;</p>';
     }
-    
+
     // 1. 优先处理正式编号列表
     if (paragraph.numbering) {
-      console.log(`📋 处理正式编号列表: numId=${paragraph.numbering.numId}, level=${paragraph.numbering.level}`);
+      console.log(
+        `📋 处理正式编号列表: numId=${paragraph.numbering.numId}, level=${paragraph.numbering.level}`
+      );
       return this.renderFormalList(paragraph, content, style, listStack);
     }
-    
+
     // 2. 检测手动列表项
     const manualListItem = this.detectManualListItem(content);
     if (manualListItem) {
-      console.log(`📋 处理手动列表项: 类型=${manualListItem.listType}, 内容="${manualListItem.content}"`);
+      console.log(
+        `📋 处理手动列表项: 类型=${manualListItem.listType}, 内容="${manualListItem.content}"`
+      );
       return this.renderManualListWithCounter(manualListItem, style, listStack);
     }
-    
+
     // 3. 检测是否为标题
     const headingLevel = this.detectHeading(paragraph);
     if (headingLevel) {
       console.log(`📰 渲染标题: 级别=${headingLevel}`);
       return `<h${headingLevel} style="${style}">${content}</h${headingLevel}>`;
     }
-    
+
     // 4. 检测是否为代码块
     if (this.isCodeBlock(paragraph)) {
       console.log(`💻 渲染代码块`);
       return `<pre><code style="${style}">${this.escapeHtml(content)}</code></pre>`;
     }
-    
+
     // 5. 普通段落
     console.log(`📄 渲染普通段落`);
     const defaultStyle = 'margin: 12px 0; line-height: 1.6; padding: 4px 0;';
     const combinedStyle = style ? `${defaultStyle} ${style}` : defaultStyle;
     return `<p style="${combinedStyle}">${content}</p>`;
   }
-  
+
   /**
    * 渲染正式编号列表
    */
-  private renderFormalList(paragraph: ParagraphNode, content: string, style: string, listStack: string[]): string {
+  private renderFormalList(
+    paragraph: ParagraphNode,
+    content: string,
+    style: string,
+    listStack: string[]
+  ): string {
     const { numId, level } = paragraph.numbering!;
     const listType = this.getListType(numId, level);
     const levelNum = parseInt(level);
-    
+
     console.log(`🔢 正式列表: 类型=${listType}, 级别=${levelNum}, 当前栈=${listStack.join(',')}`);
-    
+
     let result = '';
-    
+
     // 关闭多余的嵌套级别
     while (listStack.length > levelNum) {
       const closingType = listStack.pop();
@@ -1461,7 +1488,7 @@ class OOXMLParser {
         console.log(`🔚 关闭列表: ${closingType}`);
       }
     }
-    
+
     // 检查是否需要开启新列表
     if (listStack.length === levelNum) {
       // 同级别，检查类型是否一致
@@ -1469,7 +1496,7 @@ class OOXMLParser {
         // 类型不同，关闭旧的，开启新的
         const oldType = listStack.pop();
         result += `</${oldType}>`;
-        
+
         // 获取起始序号
         const startNum = this.getListStartNumber(numId, level);
         result += `<${listType} start="${startNum}">`;
@@ -1483,28 +1510,33 @@ class OOXMLParser {
       listStack.push(listType);
       console.log(`🆕 开启新列表: ${listType}`);
     }
-    
+
     // 简单地添加列表项，让浏览器处理序号
     result += `<li style="${style}">${content}</li>`;
-    
+
     return result;
   }
-  
+
   /**
    * 渲染手动列表项
    */
-  private renderManualList(manualListItem: { content: string; listType: 'ul' | 'ol'; level: number }, style: string, listStack: string[]): string {
+  private renderManualList(
+    manualListItem: { content: string; listType: 'ul' | 'ol'; level: number },
+    style: string,
+    listStack: string[]
+  ): string {
     const { content, listType, level } = manualListItem;
-    
+
     console.log(`✋ 手动列表: 类型=${listType}, 级别=${level}, 当前栈=${listStack.join(',')}`);
-    
+
     let result = '';
-    
+
     // 检查是否需要开启新列表
-    const needNewList = listStack.length === 0 || 
-                       listStack[listStack.length - 1] !== listType ||
-                       listStack.length <= level;
-    
+    const needNewList =
+      listStack.length === 0 ||
+      listStack[listStack.length - 1] !== listType ||
+      listStack.length <= level;
+
     if (needNewList) {
       // 关闭不匹配的列表
       while (listStack.length > level) {
@@ -1513,29 +1545,33 @@ class OOXMLParser {
           result += `</${closingType}>`;
         }
       }
-      
+
       // 开启新列表
       result += `<${listType}>`;
       listStack.push(listType);
       console.log(`🆕 开启手动列表: ${listType}`);
     }
-    
+
     // 添加列表项
     result += `<li style="${style}">${content}</li>`;
-    
+
     return result;
   }
 
   /**
    * 渲染带计数器的手动列表项
    */
-  private renderManualListWithCounter(manualListItem: { content: string; listType: 'ul' | 'ol'; level: number }, style: string, listStack: string[]): string {
+  private renderManualListWithCounter(
+    manualListItem: { content: string; listType: 'ul' | 'ol'; level: number },
+    style: string,
+    listStack: string[]
+  ): string {
     const { content, listType, level } = manualListItem;
-    
+
     console.log(`✋ 手动列表: 类型=${listType}, 级别=${level}, 当前栈=${listStack.join(',')}`);
-    
+
     let result = '';
-    
+
     // 关闭不匹配的列表
     while (listStack.length > level) {
       const closingType = listStack.pop();
@@ -1543,17 +1579,21 @@ class OOXMLParser {
         result += `</${closingType}>`;
       }
     }
-    
+
     // 检查是否需要开启新列表
-    if (listStack.length === 0 || listStack[listStack.length - 1] !== listType || listStack.length <= level) {
+    if (
+      listStack.length === 0 ||
+      listStack[listStack.length - 1] !== listType ||
+      listStack.length <= level
+    ) {
       result += `<${listType}>`;
       listStack.push(listType);
       console.log(`🆕 开启手动列表: ${listType}`);
     }
-    
+
     // 简单地添加列表项，让浏览器处理序号
     result += `<li style="${style}">${content}</li>`;
-    
+
     return result;
   }
 
@@ -1561,16 +1601,18 @@ class OOXMLParser {
    * 渲染子元素
    */
   renderChildren(children: ChildNode[]): string {
-    return children.map(child => {
-      if (child.type === 'run' || child.type === 'break') {
-        return this.renderRun(child);
-      } else if (child.type === 'hyperlink') {
-        return this.renderHyperlink(child);
-      } else if (child.type === 'image') {
-        return this.renderImage(child);
-      }
-      return '';
-    }).join('');
+    return children
+      .map(child => {
+        if (child.type === 'run' || child.type === 'break') {
+          return this.renderRun(child);
+        } else if (child.type === 'hyperlink') {
+          return this.renderHyperlink(child);
+        } else if (child.type === 'image') {
+          return this.renderImage(child);
+        }
+        return '';
+      })
+      .join('');
   }
 
   /**
@@ -1578,10 +1620,10 @@ class OOXMLParser {
    */
   renderRun(run: RunNode): string {
     if (!run.text && run.text !== '0') return '';
-    
+
     const style = this.cssToString(run.style);
     let text = this.escapeHtml(run.text);
-    
+
     // 改善空格和换行处理
     // 保留连续空格
     text = text.replace(/ {2,}/g, match => '&nbsp;'.repeat(match.length));
@@ -1591,7 +1633,7 @@ class OOXMLParser {
     text = text.replace(/\n/g, '<br>');
     // 保留行首空格
     text = text.replace(/^\s+/gm, match => '&nbsp;'.repeat(match.length));
-    
+
     if (style) {
       return `<span style="${style}">${text}</span>`;
     }
@@ -1632,14 +1674,14 @@ class OOXMLParser {
    */
   renderTableCell(cell: TableCellNode): string {
     if (cell.rowspan === 0) return ''; // 被合并的单元格不渲染
-    
+
     const style = this.cssToString(cell.style);
     const content = cell.children.map(child => this.renderNode(child)).join('');
-    
+
     let attrs = `style="${style}"`;
     if (cell.colspan > 1) attrs += ` colspan="${cell.colspan}"`;
     if (cell.rowspan > 1) attrs += ` rowspan="${cell.rowspan}"`;
-    
+
     return `<td ${attrs}>${content || '&nbsp;'}</td>`;
   }
 
@@ -1651,54 +1693,56 @@ class OOXMLParser {
       console.log('⚠️ 图片源为空，跳过渲染');
       return '';
     }
-    
+
     const style = this.cssToString(image.style);
     const alt = this.escapeHtml(image.alt || '图片');
-    
+
     // 直接使用相对路径，因为图片已经被复制到输出目录
     const imageSrc = image.src;
-    
+
     console.log(`🖼️ 渲染图片: src=${imageSrc}, alt=${alt}, style=${style}`);
-    
+
     return `<img src="${imageSrc}" alt="${alt}" style="${style}" loading="lazy" />`;
   }
 
   /**
    * 检测手动列表项（以项目符号开头的段落）- 增强版
    */
-  detectManualListItem(content: string): { content: string; listType: 'ul' | 'ol'; level: number } | null {
+  detectManualListItem(
+    content: string
+  ): { content: string; listType: 'ul' | 'ol'; level: number } | null {
     if (!content || content.trim() === '') return null;
-    
+
     const trimmedContent = content.trim();
     console.log(`🔍 检测列表项: "${trimmedContent}"`);
-    
+
     // 检测各种项目符号 - 增强版
     const bulletPatterns = [
       // 无序列表符号
       { pattern: /^[•●○◆◇■□▪▫⁃‣⁌⁍]\s*(.+)$/, type: 'ul' as const, level: 0 },
       { pattern: /^[·]\s*(.+)$/, type: 'ul' as const, level: 0 },
       { pattern: /^[-*+]\s*(.+)$/, type: 'ul' as const, level: 0 },
-      
+
       // 有序列表符号
       { pattern: /^\d+[.)、]\s*(.+)$/, type: 'ol' as const, level: 0 },
       { pattern: /^[a-zA-Z][.)、]\s*(.+)$/, type: 'ol' as const, level: 0 },
       { pattern: /^[①②③④⑤⑥⑦⑧⑨⑩]\s*(.+)$/, type: 'ol' as const, level: 0 },
       { pattern: /^[一二三四五六七八九十]、\s*(.+)$/, type: 'ol' as const, level: 0 },
-      
+
       // Word 特有格式
       { pattern: /^\s*[•]\s+(.+)$/, type: 'ul' as const, level: 0 },
       { pattern: /^\s*\d+\.\s+(.+)$/, type: 'ol' as const, level: 0 },
-      
+
       // 带缩进的列表项
       { pattern: /^\s{2,}[•●○]\s*(.+)$/, type: 'ul' as const, level: 1 },
       { pattern: /^\s{2,}\d+[.)、]\s*(.+)$/, type: 'ol' as const, level: 1 },
-      
+
       // 考勤时间特有格式
       { pattern: /^工作时间[：:]\s*(.+)$/, type: 'ul' as const, level: 0 },
       { pattern: /^午休时间[：:]\s*(.+)$/, type: 'ul' as const, level: 0 },
-      { pattern: /^因工作安排[，,]\s*(.+)$/, type: 'ul' as const, level: 0 }
+      { pattern: /^因工作安排[，,]\s*(.+)$/, type: 'ul' as const, level: 0 },
     ];
-    
+
     for (const { pattern, type, level } of bulletPatterns) {
       const match = trimmedContent.match(pattern);
       if (match) {
@@ -1706,11 +1750,11 @@ class OOXMLParser {
         return {
           content: match[1].trim(),
           listType: type,
-          level: level
+          level: level,
         };
       }
     }
-    
+
     console.log(`❌ 未匹配到列表项`);
     return null;
   }
@@ -1724,13 +1768,13 @@ class OOXMLParser {
     if (fontFamily && /Consolas|Courier|Monaco|monospace/i.test(fontFamily)) {
       return true;
     }
-    
+
     // 检查是否有代码块背景色
     const bgColor = paragraph.style['background-color'];
     if (bgColor && /^#[fF][0-9a-fA-F]{5}$/.test(bgColor)) {
       return true;
     }
-    
+
     return false;
   }
 
@@ -1743,11 +1787,11 @@ class OOXMLParser {
     if (hasHeadingStyle) {
       return hasHeadingStyle;
     }
-    
+
     // 根据字体大小和粗体判断
     const fontSize = paragraph.style['font-size'];
     const isBold = paragraph.style['font-weight'] === 'bold';
-    
+
     if (fontSize) {
       const size = parseFloat(fontSize);
       // 调整标题判断逻辑
@@ -1757,13 +1801,13 @@ class OOXMLParser {
       if (size >= 14 && isBold) return 4;
       if (size >= 12 && isBold) return 5;
     }
-    
+
     // 检查子元素中是否有大字体粗体文本
     for (const child of paragraph.children) {
       if (child.type === 'run') {
         const childFontSize = child.style['font-size'];
         const childIsBold = child.style['font-weight'] === 'bold';
-        
+
         if (childFontSize && childIsBold) {
           const size = parseFloat(childFontSize);
           if (size >= 22) return 1;
@@ -1774,10 +1818,10 @@ class OOXMLParser {
         }
       }
     }
-    
+
     return null;
   }
-  
+
   /**
    * 检查是否有标题样式
    */
@@ -1792,7 +1836,7 @@ class OOXMLParser {
    */
   generateCSS(): string {
     const css: string[] = [];
-    
+
     // 基础样式 - 优化排版
     css.push(`
       body { 
@@ -1888,7 +1932,7 @@ class OOXMLParser {
          line-height: 1.6;
        }
     `);
-    
+
     // 添加文档中定义的样式
     for (const [styleId, styleDef] of Object.entries(this.styles)) {
       if (styleDef.css && Object.keys(styleDef.css).length > 0) {
@@ -1897,7 +1941,7 @@ class OOXMLParser {
         css.push(`${selector} { ${rules} }`);
       }
     }
-    
+
     return css.join('\n');
   }
 
@@ -1980,11 +2024,11 @@ class OOXMLParser {
    */
   mapAlignment(align: string): string {
     const map: Record<string, string> = {
-      'left': 'left',
-      'center': 'center',
-      'right': 'right',
-      'both': 'justify',
-      'justify': 'justify'
+      left: 'left',
+      center: 'center',
+      right: 'right',
+      both: 'justify',
+      justify: 'justify',
     };
     return map[align] || 'left';
   }
@@ -1994,11 +2038,11 @@ class OOXMLParser {
    */
   mapBorderStyle(style: string): string {
     const map: Record<string, string> = {
-      'single': 'solid',
-      'double': 'double',
-      'dotted': 'dotted',
-      'dashed': 'dashed',
-      'none': 'none'
+      single: 'solid',
+      double: 'double',
+      dotted: 'dotted',
+      dashed: 'dashed',
+      none: 'none',
     };
     return map[style] || 'solid';
   }
@@ -2008,21 +2052,21 @@ class OOXMLParser {
    */
   mapHighlightColor(color: string): string {
     const map: Record<string, string> = {
-      'yellow': '#FFFF00',
-      'green': '#00FF00',
-      'cyan': '#00FFFF',
-      'magenta': '#FF00FF',
-      'blue': '#0000FF',
-      'red': '#FF0000',
-      'darkBlue': '#000080',
-      'darkCyan': '#008080',
-      'darkGreen': '#008000',
-      'darkMagenta': '#800080',
-      'darkRed': '#800000',
-      'darkYellow': '#808000',
-      'darkGray': '#808080',
-      'lightGray': '#C0C0C0',
-      'black': '#000000'
+      yellow: '#FFFF00',
+      green: '#00FF00',
+      cyan: '#00FFFF',
+      magenta: '#FF00FF',
+      blue: '#0000FF',
+      red: '#FF0000',
+      darkBlue: '#000080',
+      darkCyan: '#008080',
+      darkGreen: '#008000',
+      darkMagenta: '#800080',
+      darkRed: '#800000',
+      darkYellow: '#808000',
+      darkGray: '#808080',
+      lightGray: '#C0C0C0',
+      black: '#000000',
     };
     return map[color] || '#FFFF00';
   }
@@ -2036,7 +2080,7 @@ class OOXMLParser {
       '<': '&lt;',
       '>': '&gt;',
       '"': '&quot;',
-      "'": '&#039;'
+      "'": '&#039;',
     };
     return text.replace(/[&<>"']/g, char => map[char]);
   }
@@ -2063,37 +2107,38 @@ class OOXMLParser {
    */
   getListType(numId: string, level: string): string {
     console.log(`🔍 获取列表类型: numId=${numId}, level=${level}`);
-    
+
     const abstractId = this.numberingCache.get(numId);
     console.log(`📋 抽象ID映射: ${numId} -> ${abstractId}`);
-    
+
     if (abstractId && this.numbering[abstractId]) {
       const levelDef = this.numbering[abstractId][level];
       console.log(`📊 级别定义:`, levelDef);
-      
+
       if (levelDef) {
         const numFmt = levelDef.numFmt;
         const text = levelDef.text;
-        
+
         console.log(`🎯 编号格式: numFmt=${numFmt}, text="${text}"`);
-        
+
         // 扩展项目符号类型检测
-        const isBullet = numFmt === 'bullet' || 
-                        numFmt === 'disc' || 
-                        numFmt === 'circle' || 
-                        numFmt === 'square' || 
-                        text === '·' || 
-                        text === '•' || 
-                        text === '○' || 
-                        text === '■' || 
-                        text === '' || 
-                        text === '%1.' || 
-                        text.includes('●') || 
-                        text.includes('◆') || 
-                        text.includes('▪') ||
-                        text.includes('◇') ||
-                        text.includes('□');
-        
+        const isBullet =
+          numFmt === 'bullet' ||
+          numFmt === 'disc' ||
+          numFmt === 'circle' ||
+          numFmt === 'square' ||
+          text === '·' ||
+          text === '•' ||
+          text === '○' ||
+          text === '■' ||
+          text === '' ||
+          text === '%1.' ||
+          text.includes('●') ||
+          text.includes('◆') ||
+          text.includes('▪') ||
+          text.includes('◇') ||
+          text.includes('□');
+
         const listType = isBullet ? 'ul' : 'ol';
         console.log(`✅ 确定列表类型: ${listType}`);
         return listType;
@@ -2102,30 +2147,33 @@ class OOXMLParser {
       console.log(`⚠️ 未找到编号定义，使用默认无序列表`);
       return 'ul';
     }
-    
+
     console.log(`📝 默认返回有序列表`);
     return 'ol';
   }
 }
 
 // 导出转换函数
-export async function convertDocxToHtmlWithOOXML(inputPath: string, options: any = {}): Promise<any> {
+export async function convertDocxToHtmlWithOOXML(
+  inputPath: string,
+  options: any = {}
+): Promise<any> {
   try {
     const parser = new OOXMLParser();
-    
+
     console.log('🚀 开始自定义OOXML解析器转换...');
     console.log('📁 输入文件:', inputPath);
     console.log('📂 输出目录:', options.outputDir || '未指定');
-    
+
     // 确保有输出目录
     const outputDir = options.outputDir || path.dirname(inputPath);
     console.log('📂 实际使用的输出目录:', outputDir);
-    
+
     const result = await parser.parseDocx(inputPath, outputDir);
-    
+
     console.log('✅ 自定义OOXML解析器转换完成');
     console.log('📊 媒体文件数量:', Object.keys(result.media).length);
-    
+
     return {
       success: true,
       content: result.html,
@@ -2138,8 +2186,8 @@ export async function convertDocxToHtmlWithOOXML(inputPath: string, options: any
         stylesPreserved: true,
         standalone: true,
         conversionTime: Date.now(),
-        mediaCount: Object.keys(result.media).length
-      }
+        mediaCount: Object.keys(result.media).length,
+      },
     };
   } catch (error: any) {
     console.error('❌ 自定义OOXML解析器转换失败:', error);
@@ -2148,8 +2196,8 @@ export async function convertDocxToHtmlWithOOXML(inputPath: string, options: any
       error: error.message,
       metadata: {
         converter: 'custom-ooxml-parser',
-        failed: true
-      }
+        failed: true,
+      },
     };
   }
 }

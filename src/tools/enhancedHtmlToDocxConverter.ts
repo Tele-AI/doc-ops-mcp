@@ -23,7 +23,24 @@ interface StyleMapping {
   italics?: boolean;
   underline?: any;
   color?: string;
-  highlight?: "none" | "yellow" | "green" | "cyan" | "magenta" | "blue" | "red" | "darkBlue" | "darkCyan" | "darkGreen" | "darkMagenta" | "darkRed" | "darkYellow" | "darkGray" | "lightGray" | "black" | "white";
+  highlight?:
+    | 'none'
+    | 'yellow'
+    | 'green'
+    | 'cyan'
+    | 'magenta'
+    | 'blue'
+    | 'red'
+    | 'darkBlue'
+    | 'darkCyan'
+    | 'darkGreen'
+    | 'darkMagenta'
+    | 'darkRed'
+    | 'darkYellow'
+    | 'darkGray'
+    | 'lightGray'
+    | 'black'
+    | 'white';
   alignment?: (typeof AlignmentType)[keyof typeof AlignmentType];
 }
 
@@ -49,7 +66,7 @@ class EnhancedHtmlToDocxConverter {
     if (!html || typeof html !== 'string') {
       return '';
     }
-    
+
     // 移除潜在的危险标签和属性
     return html
       .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
@@ -328,7 +345,7 @@ class EnhancedHtmlToDocxConverter {
               text: element.text,
               italics: true,
               size: finalStyle.size ?? 22,
-            color: finalStyle.color ?? '5a6c7d',
+              color: finalStyle.color ?? '5a6c7d',
               font: {
                 name: 'Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji, Microsoft YaHei, SimHei, Arial, sans-serif',
               },
@@ -360,14 +377,14 @@ class EnhancedHtmlToDocxConverter {
             runOptions.underline = finalStyle.underline;
           }
           return new Paragraph({
-          spacing: {
-            line: 300, // 1.25倍行距
-            lineRule: 'auto',
-            after: 240, // 段后间距
-            before: 120, // 段前间距
-          },
-          children: [new TextRun(runOptions)],
-        });
+            spacing: {
+              line: 300, // 1.25倍行距
+              lineRule: 'auto',
+              after: 240, // 段后间距
+              before: 120, // 段前间距
+            },
+            children: [new TextRun(runOptions)],
+          });
         }
         return null;
     }
@@ -416,8 +433,8 @@ class EnhancedHtmlToDocxConverter {
   private processTextNode(node: any, baseStyle: StyleMapping, runs: any[]): void {
     if (node.data) {
       // 保留原始文本，包括空格和换行
-      let text = node.data;
-      
+      const text = node.data;
+
       // 处理换行符，转换为软换行
       if (text.includes('\n')) {
         const parts = text.split('\n');
@@ -438,13 +455,15 @@ class EnhancedHtmlToDocxConverter {
             }
             runs.push(new TextRun(textOptions));
           }
-          
+
           // 添加软换行（除了最后一个部分）
           if (i < parts.length - 1) {
-            runs.push(new TextRun({ 
-              text: '',
-              break: 1
-            }));
+            runs.push(
+              new TextRun({
+                text: '',
+                break: 1,
+              })
+            );
           }
         }
       } else if (text.trim() || text.includes(' ')) {
@@ -470,7 +489,7 @@ class EnhancedHtmlToDocxConverter {
   private processTagNode(node: any, baseStyle: StyleMapping, runs: any[], $: any): void {
     const tagStyle = this.applyTagStyles(node, baseStyle, $);
     const text = $(node).text();
-    
+
     if (text.trim()) {
       const decodedText = this.decodeHtmlEntities(text);
       const nodeOptions = this.createNodeOptions(decodedText, tagStyle, node.name);
@@ -734,7 +753,7 @@ class EnhancedHtmlToDocxConverter {
       '#808080': 'darkGray',
       '#c0c0c0': 'lightGray',
       '#000000': 'black',
-      '#ffffff': 'white'
+      '#ffffff': 'white',
     };
     return highlightMap[bgColor.toLowerCase()] ?? 'yellow';
   }

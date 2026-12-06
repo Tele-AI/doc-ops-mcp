@@ -17,18 +17,16 @@ export interface SecurityConfig {
 export const defaultSecurityConfig: SecurityConfig = {
   tempFilePermissions: 0o600, // Owner read/write only
   maxTempFileAge: 3600000, // 1 hour
-  allowedTempDirs: [
-    process.env.TEMP_DIR ?? os.tmpdir(),
-    '/tmp',
-    path.join(process.cwd(), 'temp')
-  ],
-  secureRandomLength: 16
+  allowedTempDirs: [process.env.TEMP_DIR ?? os.tmpdir(), '/tmp', path.join(process.cwd(), 'temp')],
+  secureRandomLength: 16,
 };
 
 /**
  * Generate a secure random filename suffix
  */
-export function generateSecureRandomSuffix(length: number = defaultSecurityConfig.secureRandomLength): string {
+export function generateSecureRandomSuffix(
+  length: number = defaultSecurityConfig.secureRandomLength
+): string {
   return crypto.randomBytes(length).toString('hex');
 }
 
@@ -37,7 +35,7 @@ export function generateSecureRandomSuffix(length: number = defaultSecurityConfi
  */
 export function isAllowedTempDir(dirPath: string): boolean {
   const normalizedPath = path.resolve(dirPath);
-  return defaultSecurityConfig.allowedTempDirs.some(allowedDir => 
+  return defaultSecurityConfig.allowedTempDirs.some(allowedDir =>
     normalizedPath.startsWith(path.resolve(allowedDir))
   );
 }
@@ -47,18 +45,19 @@ export function isAllowedTempDir(dirPath: string): boolean {
  */
 export function createSecureTempPath(prefix: string, extension: string = '.tmp'): string {
   const tempDir = process.env.TEMP_DIR ?? os.tmpdir();
-  
+
   if (!isAllowedTempDir(tempDir)) {
     throw new Error(`Temporary directory not allowed: ${tempDir}`);
   }
-  
+
   const randomSuffix = generateSecureRandomSuffix();
   const filename = `${prefix}_${randomSuffix}${extension}`;
-  
+
   return path.join(tempDir, filename);
 }
 
 // Dangerous character ranges (excluding tab and line feed)
+// eslint-disable-next-line no-control-regex -- intentional control-char sanitization allowlist
 const DANGEROUS_CHARS_REGEX = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
 
 /**
@@ -74,11 +73,13 @@ function sanitizePath(input: string): string {
  */
 function hasPathTraversalAttempt(path: string): boolean {
   const normalizedPath = path.replace(/\\/g, '/'); // Normalize slashes
-  return normalizedPath.includes('../') ||
-         normalizedPath.includes('..\\') ||
-         normalizedPath.startsWith('../') ||
-         normalizedPath.endsWith('/..') ||
-         path.includes('\u0000');
+  return (
+    normalizedPath.includes('../') ||
+    normalizedPath.includes('..\\') ||
+    normalizedPath.startsWith('../') ||
+    normalizedPath.endsWith('/..') ||
+    path.includes('\u0000')
+  );
 }
 
 /**
@@ -86,11 +87,12 @@ function hasPathTraversalAttempt(path: string): boolean {
  */
 function isPathAllowed(resolvedPath: string, allowedBasePaths: string[]): boolean {
   if (allowedBasePaths.length === 0) return true;
-  
+
   return allowedBasePaths.some(basePath => {
     const resolvedBasePath = path.resolve(basePath);
-    return resolvedPath.startsWith(resolvedBasePath + path.sep) ||
-           resolvedPath === resolvedBasePath;
+    return (
+      resolvedPath.startsWith(resolvedBasePath + path.sep) || resolvedPath === resolvedBasePath
+    );
   });
 }
 
@@ -123,13 +125,13 @@ export function validateAndSanitizePath(
  */
 export function safePathJoin(basePath: string, ...segments: string[]): string {
   const allowedBasePaths = [path.resolve(basePath)];
-  
+
   // Validate base path
   const validatedBasePath = validateAndSanitizePath(basePath);
-  
+
   // Join all segments
   const joinedPath = path.join(validatedBasePath, ...segments);
-  
+
   // Validate the final path
   return validateAndSanitizePath(joinedPath, allowedBasePaths);
 }
@@ -177,5 +179,6 @@ export const securityHeaders = {
   'X-Frame-Options': 'DENY',
   'X-XSS-Protection': '1; mode=block',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'"
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'",
 };
