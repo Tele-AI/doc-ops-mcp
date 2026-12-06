@@ -213,7 +213,7 @@ class MarkdownToDocxConverter {
           originalFormat: 'markdown',
           targetFormat: 'docx',
           stylesPreserved: this.options.preserveStyles ?? false,
-      theme: this.options.theme ?? 'default',
+          theme: this.options.theme ?? 'default',
           converter: 'markdown-to-docx-converter',
           contentLength: docxBuffer.length,
           ...stats,
@@ -238,7 +238,7 @@ class MarkdownToDocxConverter {
       inCodeBlock: false,
       codeBlockContent: '',
       inTable: false,
-      tableRows: [] as string[]
+      tableRows: [] as string[],
     };
 
     for (let i = 0; i < lines.length; i++) {
@@ -540,7 +540,7 @@ class MarkdownToDocxConverter {
    */
   private createListItem(element: ParsedElement, theme: any): Paragraph {
     const isNumbered = element.content.match(/^\d+\.\s+/);
-    const content = element.content.replace(/^[-*+\d+\.\s]+/, '');
+    const content = element.content.replace(/^[-*+\d+.\s]+/, '');
 
     // 检测emoji字符 - 扩展Unicode范围以支持更多emoji
     const emojiRegex =
@@ -689,7 +689,7 @@ class MarkdownToDocxConverter {
    */
   private parseInlineFormatting(text: string, theme: any): TextRun[] {
     const runs: TextRun[] = [];
-    let currentText = text;
+    const currentText = text;
 
     // 检测emoji字符 - 扩展Unicode范围以支持更多emoji
     const emojiRegex =
@@ -705,10 +705,10 @@ class MarkdownToDocxConverter {
     // 简化处理：先处理所有格式，然后创建单个 TextRun
     // 在实际应用中，可能需要更复杂的解析来正确处理嵌套格式
 
-    let hasBold = boldRegex.test(currentText);
-    let hasItalic = italicRegex.test(currentText);
-    let hasCode = codeRegex.test(currentText);
-    let hasLink = linkRegex.test(currentText);
+    const hasBold = boldRegex.test(currentText);
+    const hasItalic = italicRegex.test(currentText);
+    const hasCode = codeRegex.test(currentText);
+    const hasLink = linkRegex.test(currentText);
 
     if (!hasBold && !hasItalic && !hasCode && !hasLink) {
       // 纯文本

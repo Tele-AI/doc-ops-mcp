@@ -529,10 +529,18 @@ class ConversionPlanner {
 
     if (targetFormat === 'pdf') {
       recommendations.push('📋 【必读前置条件】以下规则必须严格遵循：');
-      recommendations.push('🔒 二维码规则：仅当用户明确要求添加二维码时才能添加，默认情况下不添加二维码');
-      recommendations.push('📍 二维码位置：如需添加二维码，只能在PDF的最后一页底部中间位置，不能在每页都添加');
-      recommendations.push('⚠️ 重要：使用playwright mcp 中的 browser_pdf_save 方法时必须设置printBackground: true以保留背景色和样式');
-      recommendations.push('建议PDF生成参数：{"printBackground": true, "preferCSSPageSize": true, "format": "A4"}');
+      recommendations.push(
+        '🔒 二维码规则：仅当用户明确要求添加二维码时才能添加，默认情况下不添加二维码'
+      );
+      recommendations.push(
+        '📍 二维码位置：如需添加二维码，只能在PDF的最后一页底部中间位置，不能在每页都添加'
+      );
+      recommendations.push(
+        '⚠️ 重要：使用playwright mcp 中的 browser_pdf_save 方法时必须设置printBackground: true以保留背景色和样式'
+      );
+      recommendations.push(
+        '建议PDF生成参数：{"printBackground": true, "preferCSSPageSize": true, "format": "A4"}'
+      );
       recommendations.push('如果PDF中缺少背景色或高亮样式，请检查printBackground参数是否已启用');
       recommendations.push('PDF转换可能需要额外的字体支持以正确显示中文');
     }

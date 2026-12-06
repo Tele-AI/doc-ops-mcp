@@ -15,7 +15,7 @@ const fs = require('fs/promises');
 const WordExtractor = require('word-extractor');
 import * as path from 'path';
 const cheerio = require('cheerio');
-const { 
+const {
   createSecureTempPath,
   escapeHtml,
   sanitizeCssProperty,
@@ -27,7 +27,6 @@ const {
 function validatePath(inputPath: string, allowedBasePaths: string[] = []): string {
   return validateAndSanitizePath(inputPath, []);
 }
-
 
 import { convertDocxToHtmlWithOOXML } from './tools/ooxmlParser';
 
@@ -45,11 +44,11 @@ function sanitizeHtmlForOutput(html: string): string {
   }
   // 对于纯文本内容，进行HTML转义
   return html
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
 }
 
 import { convertMarkdownToHtml } from './tools/markdownToHtmlConverter';
@@ -88,17 +87,17 @@ export {
 async function prepareHtmlToDocxPaths(inputPath: string, outputPath?: string) {
   const validatedInputPath = validatePath(inputPath);
   let finalOutputPath = outputPath;
-  
+
   if (!finalOutputPath) {
     const baseName = path.basename(validatedInputPath, path.extname(validatedInputPath));
     finalOutputPath = path.join(defaultResourcePaths.outputDir, `${baseName}.docx`);
   } else if (!path.isAbsolute(finalOutputPath)) {
     finalOutputPath = path.join(defaultResourcePaths.outputDir, finalOutputPath);
   }
-  
+
   const validatedOutputPath = validatePath(finalOutputPath ?? '');
   await fs.mkdir(path.dirname(validatedOutputPath), { recursive: true });
-  
+
   return { validatedInputPath, validatedOutputPath };
 }
 
@@ -147,10 +146,13 @@ async function convertHtmlToDocxEnhanced(
   options: any = {}
 ) {
   try {
-    const { validatedInputPath, validatedOutputPath } = await prepareHtmlToDocxPaths(inputPath, outputPath);
+    const { validatedInputPath, validatedOutputPath } = await prepareHtmlToDocxPaths(
+      inputPath,
+      outputPath
+    );
     const htmlContent = await readHtmlContent(validatedInputPath);
     const docxBuffer = await convertHtmlToDocxBuffer(htmlContent);
-    
+
     await writeDocxOutputFile(validatedOutputPath, docxBuffer);
     return createHtmlToDocxSuccessResponse(validatedOutputPath, docxBuffer);
   } catch (error: any) {
@@ -249,7 +251,7 @@ async function processDocxWithFormatting(filePath: string, options: ReadDocument
   if (ooxmlResult) {
     return ooxmlResult;
   }
-  
+
   // 如果OOXML解析器失败，抛出错误
   throw new Error('OOXML解析器处理失败，无法解析DOCX文件');
 }
@@ -264,7 +266,7 @@ async function tryCustomOOXMLParser(filePath: string, options: ReadDocumentOptio
     if (ooxmlResult.success && ooxmlResult.content) {
       const content = ooxmlResult.content;
       const metadata = ooxmlResult.metadata;
-      
+
       // 验证OOXML解析器的样式保留效果
       if (validateOOXMLStylesInContent(content)) {
         return createSuccessfulDocxResult(content, metadata, options);
@@ -273,7 +275,7 @@ async function tryCustomOOXMLParser(filePath: string, options: ReadDocumentOptio
   } catch (ooxmlError: any) {
     SafeErrorHandler.logError('Custom OOXML parser failed', ooxmlError);
   }
-  
+
   return null;
 }
 
@@ -284,9 +286,8 @@ function logEnhancedMammothResult(enhancedResult: any) {
 }
 
 function validateStylesInContent(content: string): boolean {
-  const hasValidStyles = content.includes('<style>') && 
-                        content.includes('Calibri') && 
-                        content.includes('font-family');
+  const hasValidStyles =
+    content.includes('<style>') && content.includes('Calibri') && content.includes('font-family');
 
   // Debug output removed for production
 
@@ -304,11 +305,12 @@ function validateOOXMLStylesInContent(content: string): boolean {
   const hasDoctype = content.includes('<!DOCTYPE');
   const hasStyleTag = content.includes('<style>');
   const hasBodyContent = content.includes('<body>');
-  const hasValidCSS = content.includes('font-family') || content.includes('margin') || content.includes('padding');
-  
+  const hasValidCSS =
+    content.includes('font-family') || content.includes('margin') || content.includes('padding');
+
   // OOXML解析器应该生成完整的HTML文档结构
   const isValidOOXMLOutput = hasDoctype && hasStyleTag && hasBodyContent && hasValidCSS;
-  
+
   return isValidOOXMLOutput;
 }
 
@@ -358,29 +360,25 @@ async function processDocFile(filePath: string) {
 }
 
 async function processMarkdownWithFormatting(filePath: string) {
-  try {
-    const result = await convertMarkdownToHtml(filePath, {
-      preserveStyles: true,
-      theme: 'github', // 使用 GitHub 风格主题
-      standalone: true,
-      debug: false,
-    });
+  const result = await convertMarkdownToHtml(filePath, {
+    preserveStyles: true,
+    theme: 'github', // 使用 GitHub 风格主题
+    standalone: true,
+    debug: false,
+  });
 
-    return {
-      success: result.success,
-      content: result.content,
-      metadata: {
-        ...result.metadata,
-        format: 'html',
-        originalFormat: 'markdown',
-        converter: 'enhanced-markdown',
-        stylesPreserved: true,
-        standalone: true,
-      },
-    };
-  } catch (markdownError: any) {
-    throw markdownError;
-  }
+  return {
+    success: result.success,
+    content: result.content,
+    metadata: {
+      ...result.metadata,
+      format: 'html',
+      originalFormat: 'markdown',
+      converter: 'enhanced-markdown',
+      stylesPreserved: true,
+      standalone: true,
+    },
+  };
 }
 
 async function processMarkdownAsText(filePath: string) {
@@ -394,14 +392,14 @@ async function processMarkdownAsText(filePath: string) {
 
 // 辅助函数：处理DOCX文件
 async function handleDocxFile(filePath: string, options: ReadDocumentOptions) {
-  return options.preserveFormatting 
+  return options.preserveFormatting
     ? await processDocxWithFormatting(filePath, options)
     : await processDocxAsText(filePath);
 }
 
 // 辅助函数：处理Markdown文件
 async function handleMarkdownFile(filePath: string, options: ReadDocumentOptions) {
-  return options.preserveFormatting 
+  return options.preserveFormatting
     ? await processMarkdownWithFormatting(filePath)
     : await processMarkdownAsText(filePath);
 }
@@ -441,38 +439,45 @@ async function readDocument(filePath: string, options: ReadDocumentOptions = {})
     return {
       success: false,
       content: '',
-      metadata: { 
-        error: SafeErrorHandler.sanitizeErrorMessage(error) 
+      metadata: {
+        error: SafeErrorHandler.sanitizeErrorMessage(error),
       },
     };
   }
 }
 
-
-
 // Helper functions for writeDocument
-function resolveFinalOutputPath(outputPath?: string, content?: string, format?: string, title?: string): string {
+function resolveFinalOutputPath(
+  outputPath?: string,
+  content?: string,
+  format?: string,
+  title?: string
+): string {
   if (!outputPath) {
     const outputDir = defaultResourcePaths.outputDir;
-    
+
     // 优先使用指定的格式，其次智能检测内容类型
     let extension = '.txt';
     if (format) {
       const formatToExt: Record<string, string> = {
-        'html': '.html',
-        'md': '.md',
-        'txt': '.txt',
-        'docx': '.docx'
+        html: '.html',
+        md: '.md',
+        txt: '.txt',
+        docx: '.docx',
       };
       extension = formatToExt[format] || '.txt';
     } else if (content) {
-      if (content.includes('<!DOCTYPE html>') || content.includes('<html') || content.includes('<body')) {
+      if (
+        content.includes('<!DOCTYPE html>') ||
+        content.includes('<html') ||
+        content.includes('<body')
+      ) {
         extension = '.html';
       } else if (content.includes('# ') || content.includes('## ') || content.includes('```')) {
         extension = '.md';
       }
     }
-    
+
     // 使用标题生成文件名，如果没有标题则使用时间戳
     let filename;
     if (title) {
@@ -481,7 +486,7 @@ function resolveFinalOutputPath(outputPath?: string, content?: string, format?: 
     } else {
       filename = `output_${Date.now()}${extension}`;
     }
-    
+
     return path.join(outputDir, filename);
   } else if (!path.isAbsolute(outputPath)) {
     // 如果是相对路径，基于环境变量的输出目录
@@ -493,7 +498,7 @@ function resolveFinalOutputPath(outputPath?: string, content?: string, format?: 
 async function writeFileWithEncoding(finalPath: string, content: string, encoding: string) {
   // 验证路径安全性（已移除路径限制）
   const validatedPath = validatePath(finalPath);
-  
+
   await fs.mkdir(path.dirname(validatedPath), { recursive: true });
   await fs.writeFile(validatedPath, content, encoding);
 }
@@ -508,12 +513,12 @@ async function writeDocument(
     // 支持新的参数格式
     const title = options.title || 'Document';
     const format = options.format;
-    
+
     // 如果指定了 DOCX 格式，使用 createWordDocument 函数
     if (format === 'docx') {
       return await createWordDocument(content, outputPath, { title, ...options });
     }
-    
+
     const finalPath = resolveFinalOutputPath(outputPath, content, format, title);
     const encoding = options.encoding ?? 'utf-8';
 
@@ -531,10 +536,14 @@ async function writeDocument(
 }
 
 // Helper functions for convertDocument
-function resolveConvertOutputPath(inputPath: string, outputPath?: string, targetFormat?: string): { finalOutputPath: string, inputExt: string, outputExt: string } {
+function resolveConvertOutputPath(
+  inputPath: string,
+  outputPath?: string,
+  targetFormat?: string
+): { finalOutputPath: string; inputExt: string; outputExt: string } {
   const validatedInputPath = validatePath(inputPath);
   const inputExt = path.extname(validatedInputPath).toLowerCase();
-  
+
   // 优先使用 outputPath 的扩展名，其次使用 targetFormat，最后默认为 .html
   let outputExt: string;
   if (outputPath) {
@@ -542,12 +551,12 @@ function resolveConvertOutputPath(inputPath: string, outputPath?: string, target
   } else if (targetFormat) {
     // 根据 targetFormat 确定扩展名
     const formatToExt: Record<string, string> = {
-      'pdf': '.pdf',
-      'html': '.html',
-      'docx': '.docx',
-      'markdown': '.md',
-      'md': '.md',
-      'txt': '.txt'
+      pdf: '.pdf',
+      html: '.html',
+      docx: '.docx',
+      markdown: '.md',
+      md: '.md',
+      txt: '.txt',
     };
     outputExt = formatToExt[targetFormat.toLowerCase()] || '.html';
   } else {
@@ -567,7 +576,11 @@ function resolveConvertOutputPath(inputPath: string, outputPath?: string, target
   return { finalOutputPath, inputExt, outputExt };
 }
 
-async function convertHtmlToMarkdownSpecial(inputPath: string, finalOutputPath: string, options: ConvertDocumentOptions) {
+async function convertHtmlToMarkdownSpecial(
+  inputPath: string,
+  finalOutputPath: string,
+  options: ConvertDocumentOptions
+) {
   try {
     const result = await convertHtmlToMarkdown(inputPath, {
       outputPath: finalOutputPath,
@@ -596,7 +609,11 @@ async function convertHtmlToMarkdownSpecial(inputPath: string, finalOutputPath: 
   }
 }
 
-async function convertHtmlToDocxSpecial(inputPath: string, finalOutputPath: string, options: ConvertDocumentOptions) {
+async function convertHtmlToDocxSpecial(
+  inputPath: string,
+  finalOutputPath: string,
+  options: ConvertDocumentOptions
+) {
   try {
     const result = await convertHtmlToDocx(inputPath, finalOutputPath, {
       preserveStyles: options.preserveFormatting !== false,
@@ -623,7 +640,11 @@ async function convertHtmlToDocxSpecial(inputPath: string, finalOutputPath: stri
   }
 }
 
-async function convertDocxToMarkdownSpecial(inputPath: string, finalOutputPath: string, options: ConvertDocumentOptions) {
+async function convertDocxToMarkdownSpecial(
+  inputPath: string,
+  finalOutputPath: string,
+  options: ConvertDocumentOptions
+) {
   try {
     const result = await convertDocxToMarkdown(inputPath, finalOutputPath, {
       preserveFormatting: options.preserveFormatting !== false,
@@ -653,7 +674,7 @@ async function convertDocxToMarkdownSpecial(inputPath: string, finalOutputPath: 
 async function convertDocxToHtmlSpecial(inputPath: string, finalOutputPath: string) {
   try {
     const validatedInputPath = validatePath(inputPath);
-    
+
     // 使用自定义OOXML解析器
     const ooxmlResult = await convertDocxToHtmlWithOOXML(validatedInputPath, {
       preserveImages: true,
@@ -675,7 +696,7 @@ async function convertDocxToHtmlSpecial(inputPath: string, finalOutputPath: stri
         },
       };
     }
-    
+
     // OOXML解析器失败，抛出错误
     throw new Error('OOXML解析器转换失败，无法处理该DOCX文件');
   } catch (conversionError: any) {
@@ -686,7 +707,11 @@ async function convertDocxToHtmlSpecial(inputPath: string, finalOutputPath: stri
   }
 }
 
-async function convertHtmlToPdfSpecial(inputPath: string, finalOutputPath: string, options: ConvertDocumentOptions) {
+async function convertHtmlToPdfSpecial(
+  inputPath: string,
+  finalOutputPath: string,
+  options: ConvertDocumentOptions
+) {
   try {
     const result = await convertHtmlToPdf(inputPath, {
       outputPath: finalOutputPath,
@@ -718,7 +743,7 @@ function applyRegexReplacement(content: string, replacement: any): string {
   if (replacement.oldText.length > 100) {
     return content;
   }
-  
+
   try {
     const flags = replacement.preserveCase ? 'g' : 'gi';
     const regex = new RegExp(replacement.oldText, flags);
@@ -751,7 +776,11 @@ function applyTextReplacements(content: string, textReplacements: any[]): string
   }, content);
 }
 
-async function performGenericConversion(inputPath: string, finalOutputPath: string, options: ConvertDocumentOptions) {
+async function performGenericConversion(
+  inputPath: string,
+  finalOutputPath: string,
+  options: ConvertDocumentOptions
+) {
   // Read the input document
   const readResult = await readDocument(inputPath, {
     preserveFormatting: options.preserveFormatting,
@@ -796,8 +825,12 @@ async function convertDocument(
   options: ConvertDocumentOptions & { targetFormat?: string } = {}
 ) {
   try {
-    const { finalOutputPath, inputExt, outputExt } = resolveConvertOutputPath(inputPath, outputPath, options.targetFormat);
-    
+    const { finalOutputPath, inputExt, outputExt } = resolveConvertOutputPath(
+      inputPath,
+      outputPath,
+      options.targetFormat
+    );
+
     // 防止循环调用：如果输入和输出格式相同，直接复制文件
     if (inputExt === outputExt) {
       const inputContent = await fs.readFile(inputPath, 'utf-8');
@@ -849,7 +882,7 @@ function resolvePdfOutputPath(inputPath: string, outputPath?: string): string {
   return validatePath(outputPath);
 }
 
-function checkWatermarkAndQRConfig(options: any): { hasWatermark: boolean, hasQRCode: boolean } {
+function checkWatermarkAndQRConfig(options: any): { hasWatermark: boolean; hasQRCode: boolean } {
   const hasWatermark =
     defaultResourcePaths.defaultWatermarkPath &&
     fsSync.existsSync(defaultResourcePaths.defaultWatermarkPath);
@@ -910,7 +943,9 @@ function createPostProcessingConfig(hasWatermark: boolean, hasQRCode: boolean) {
   };
 }
 
-async function addWatermarkToPdf(outputPath: string): Promise<{ success: boolean, error?: string }> {
+async function addWatermarkToPdf(
+  outputPath: string
+): Promise<{ success: boolean; error?: string }> {
   try {
     // 遵循水印优先级：用户文字 > 用户图片 > 环境变量图片 > 默认文字
     const watermarkOptions = {
@@ -921,8 +956,8 @@ async function addWatermarkToPdf(outputPath: string): Promise<{ success: boolean
       watermarkImageScale: 0.2,
       watermarkImageOpacity: 0.3,
       watermarkImagePosition: 'top-right',
-      watermarkFontSize: 6,         // 更小字体，减少密集感
-      watermarkTextOpacity: 0.15,   // 更低透明度，更不易察觉
+      watermarkFontSize: 6, // 更小字体，减少密集感
+      watermarkTextOpacity: 0.15, // 更低透明度，更不易察觉
     };
 
     const watermarkResult = await addWatermark(outputPath, watermarkOptions);
@@ -937,9 +972,9 @@ async function addWatermarkToPdf(outputPath: string): Promise<{ success: boolean
   }
 }
 
-async function addQRCodeToPdf(outputPath: string): Promise<{ success: boolean, error?: string }> {
+async function addQRCodeToPdf(outputPath: string): Promise<{ success: boolean; error?: string }> {
   try {
-    // @ts-ignore
+    // @ts-expect-error - addQRCode signature mismatch handled at runtime
     const qrResult = await addQRCode(outputPath, defaultQrCodePath, {
       qrScale: 0.15,
       qrOpacity: 1.0,
@@ -957,8 +992,12 @@ async function addQRCodeToPdf(outputPath: string): Promise<{ success: boolean, e
   }
 }
 
-async function handleDirectConversionSuccess(result: any, hasWatermark: boolean, hasQRCode: boolean) {
-  let finalResult = {
+async function handleDirectConversionSuccess(
+  result: any,
+  hasWatermark: boolean,
+  hasQRCode: boolean
+) {
+  const finalResult = {
     success: true,
     outputPath: result.outputPath,
     stats: {
@@ -1003,15 +1042,15 @@ async function convertDocxToPdf(inputPath: string, outputPath?: string, options:
       preserveImages: true,
       debug: true,
     });
-    
+
     if (!htmlResult.success) {
       throw new Error(htmlResult.error || 'OOXML解析器转换失败');
     }
-    
+
     // 创建临时HTML文件
     const tempHtmlPath = finalOutputPath.replace('.pdf', '.html');
     await fs.writeFile(tempHtmlPath, htmlResult.content, 'utf-8');
-    
+
     const result = {
       success: true,
       requiresExternalTool: true,
@@ -1023,8 +1062,8 @@ async function convertDocxToPdf(inputPath: string, outputPath?: string, options:
         targetFormat: 'pdf',
         stylesPreserved: true,
         imagesPreserved: true,
-        conversionTime: Date.now() - startTime
-      }
+        conversionTime: Date.now() - startTime,
+      },
     };
 
     if (result.success) {
@@ -1085,9 +1124,9 @@ function resolveFallbackOutputPath(inputPath: string, outputPath?: string): stri
   return validatePath(outputPath);
 }
 
-
-
-async function tryCustomOOXMLForPdf(docxPath: string): Promise<{ success: boolean, content?: string }> {
+async function tryCustomOOXMLForPdf(
+  docxPath: string
+): Promise<{ success: boolean; content?: string }> {
   try {
     const ooxmlResult = await convertDocxToHtmlWithOOXML(docxPath, {
       preserveImages: true,
@@ -1103,13 +1142,11 @@ async function tryCustomOOXMLForPdf(docxPath: string): Promise<{ success: boolea
   }
 }
 
-
-
 // 回退转换方法（简化的原有逻辑）
 async function fallbackConvertDocxToPdf(inputPath: string, outputPath?: string, options: any = {}) {
   const docxPath = inputPath;
   const finalOutputPath = resolveFallbackOutputPath(inputPath, outputPath);
-  
+
   await fs.mkdir(path.dirname(finalOutputPath), { recursive: true });
 
   // 生成HTML内容
@@ -1117,10 +1154,10 @@ async function fallbackConvertDocxToPdf(inputPath: string, outputPath?: string, 
 
   // 处理样式和HTML结构
   const finalHtml = await processHtmlStyles(perfectWordHtml, options);
-  
+
   // 创建临时文件并验证
   const tempHtmlPath = await createAndValidateHtmlFile(finalHtml, options);
-  
+
   // 返回Playwright指令
   return createPlaywrightInstructions(finalOutputPath, tempHtmlPath, options);
 }
@@ -1132,7 +1169,7 @@ async function generateHtmlContent(docxPath: string, options: any): Promise<stri
   if (ooxmlResult.success && ooxmlResult.content) {
     return ooxmlResult.content;
   }
-  
+
   // 如果OOXML解析器失败，抛出错误
   throw new Error('OOXML解析器处理失败，无法处理该DOCX文件');
 }
@@ -1140,20 +1177,20 @@ async function generateHtmlContent(docxPath: string, options: any): Promise<stri
 // 处理HTML样式的辅助函数
 async function processHtmlStyles(html: string, options: any): Promise<string> {
   let finalHtml = html;
-  
+
   // 确保包含完整的Word样式
   if (!finalHtml.includes('<style>')) {
     finalHtml = addMissingStyles(finalHtml, options);
   }
-  
+
   // 确保DOCTYPE和完整的HTML结构
   if (!finalHtml.includes('<!DOCTYPE')) {
     finalHtml = ensureCompleteHtmlStructure(finalHtml, options);
   }
-  
+
   // 处理样式合并和优化
   finalHtml = await mergeAndOptimizeStyles(finalHtml);
-  
+
   return finalHtml;
 }
 
@@ -1180,11 +1217,12 @@ function ensureCompleteHtmlStructure(html: string, options: any): string {
     .replace(/<head[^>]*>.*?<\/head>/gi, '')
     .replace(/<body[^>]*>/gi, '')
     .replace(/<\/body>/gi, '');
-  
+
   const safeContent = sanitizeHtmlForOutput(cleanedContent);
-  const styleContent = html.includes('<style>') ? '' : 
-    createPerfectWordHtml('', options).match(/<style[^>]*>[\s\S]*?<\/style>/gi)?.[0] || '';
-  
+  const styleContent = html.includes('<style>')
+    ? ''
+    : createPerfectWordHtml('', options).match(/<style[^>]*>[\s\S]*?<\/style>/gi)?.[0] || '';
+
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -1202,18 +1240,18 @@ ${safeContent}
 // 合并和优化样式的辅助函数
 async function mergeAndOptimizeStyles(html: string): Promise<string> {
   const styleTagsContent = extractStyleContent(html);
-  
+
   if (styleTagsContent.length === 0) {
     styleTagsContent.push(getBasicWordStyles());
   }
-  
+
   let combinedStyles = styleTagsContent.join('\n');
   combinedStyles = addImportantToStyles(combinedStyles);
-  
+
   let finalHtml = html.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
   finalHtml = insertCombinedStyles(finalHtml, combinedStyles);
   finalHtml = enhanceInlineStyles(finalHtml);
-  
+
   return await processWithCheerio(finalHtml);
 }
 
@@ -1222,14 +1260,14 @@ function extractStyleContent(html: string): string[] {
   const styleTagsContent: string[] = [];
   let styleTagMatch;
   const styleTagRegex = /<style[^>]*>([\s\S]*?)<\/style>/gi;
-  
+
   while ((styleTagMatch = styleTagRegex.exec(html)) !== null) {
     const styleContent = styleTagMatch[1].trim();
     if (styleContent) {
       styleTagsContent.push(styleContent);
     }
   }
-  
+
   return styleTagsContent;
 }
 
@@ -1255,13 +1293,22 @@ function addImportantToStyles(styles: string): string {
 function insertCombinedStyles(html: string, combinedStyles: string): string {
   // Sanitize CSS content before injection to prevent XSS
   const sanitizedStyles = sanitizeCssProperty(combinedStyles);
-  
+
   if (html.includes('</head>')) {
-    return html.replace(/<\/head>/i, `<style type="text/css">\n${sanitizedStyles}\n</style>\n</head>`);
+    return html.replace(
+      /<\/head>/i,
+      `<style type="text/css">\n${sanitizedStyles}\n</style>\n</head>`
+    );
   } else if (html.includes('<head')) {
-    return html.replace(/<head[^>]*>/i, `$&\n<style type="text/css">\n${sanitizedStyles}\n</style>`);
+    return html.replace(
+      /<head[^>]*>/i,
+      `$&\n<style type="text/css">\n${sanitizedStyles}\n</style>`
+    );
   } else if (html.includes('<html')) {
-    return html.replace(/<html[^>]*>/i, `$&\n<head>\n<style type="text/css">\n${sanitizedStyles}\n</style>\n</head>`);
+    return html.replace(
+      /<html[^>]*>/i,
+      `$&\n<head>\n<style type="text/css">\n${sanitizedStyles}\n</style>\n</head>`
+    );
   } else {
     return `<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n<style type="text/css">\n${sanitizedStyles}\n</style>\n</head>\n<body>\n${html}\n</body>\n</html>`;
   }
@@ -1275,7 +1322,7 @@ function enhanceInlineStyles(html: string): string {
   if (!html || typeof html !== 'string') {
     return '';
   }
-  
+
   return html.replace(/<([a-z][a-z0-9]*)([^>]*?)>/gi, (match, tag, attrs) => {
     if (attrs.includes('style=')) {
       return match.replace(/style=(["'])(.*?)\1/gi, (styleMatch, quote, styleContent) => {
@@ -1295,23 +1342,23 @@ function enhanceInlineStyles(html: string): string {
 // 使用Cheerio处理HTML的辅助函数
 async function processWithCheerio(html: string): Promise<string> {
   const $ = cheerio.load(html, { decodeEntities: false });
-  
+
   let allStyles = '';
   $('style').each((i, el) => {
     // 使用text()而不是html()来避免XSS攻击
     allStyles += $(el).text() + '\n';
   });
-  
+
   allStyles = addImportantToStyles(allStyles);
   $('style').remove();
-  
+
   if (!$('head').length) {
     $('html').prepend('<head></head>');
   }
   // Sanitize CSS content before injection to prevent XSS
   const sanitizedStyles = sanitizeCssProperty(allStyles);
   $('head').append(`<style type="text/css">${sanitizedStyles}</style>`);
-  
+
   $('[style]').each((i, el) => {
     const style = $(el).attr('style');
     if (style) {
@@ -1325,7 +1372,7 @@ async function processWithCheerio(html: string): Promise<string> {
       $(el).attr('style', importantStyle);
     }
   });
-  
+
   return $.html();
 }
 
@@ -1334,15 +1381,18 @@ async function createAndValidateHtmlFile(finalHtml: string, options: any): Promi
   // Create secure temporary file with proper permissions
   const tempHtmlPath = createSecureTempPath('docx-conversion', '.html');
   // Write file with secure permissions
-  await fs.writeFile(tempHtmlPath, finalHtml, { encoding: 'utf8', mode: defaultSecurityConfig.tempFilePermissions });
-  
+  await fs.writeFile(tempHtmlPath, finalHtml, {
+    encoding: 'utf8',
+    mode: defaultSecurityConfig.tempFilePermissions,
+  });
+
   const writtenContent = await fs.readFile(tempHtmlPath, 'utf8');
   const validationResult = validateHtmlContent(writtenContent);
-  
+
   if (!validationResult.isValid) {
     await forceInjectWordStyles(tempHtmlPath, writtenContent, options);
   }
-  
+
   return tempHtmlPath;
 }
 
@@ -1352,17 +1402,17 @@ function validateHtmlContent(content: string) {
   const hasStyle = styleTagsMatch.length > 0;
   const hasDoctype = content.includes('<!DOCTYPE');
   const hasWordStyles = content.includes('Microsoft YaHei') || content.includes('Calibri');
-  
+
   const hasStyleContent = styleTagsMatch.some(tag => {
     const styleContent = tag.replace(/<style[^>]*>/i, '').replace(/<\/style>/i, '');
     return styleContent.trim().length > 0;
   });
-  
+
   const hasCssRules = styleTagsMatch.some(tag => {
     const styleContent = tag.replace(/<style[^>]*>/i, '').replace(/<\/style>/i, '');
     return styleContent.includes('{') && styleContent.includes('}');
   });
-  
+
   return {
     hasStyle,
     hasStyleContent,
@@ -1370,7 +1420,7 @@ function validateHtmlContent(content: string) {
     hasDoctype,
     hasWordStyles,
     styleTagCount: styleTagsMatch.length,
-    isValid: hasStyle && hasStyleContent && hasCssRules && hasWordStyles
+    isValid: hasStyle && hasStyleContent && hasCssRules && hasWordStyles,
   };
 }
 
@@ -1384,20 +1434,24 @@ async function cleanupTempFile(filePath: string): Promise<void> {
   }
 }
 
-async function forceInjectWordStyles(tempHtmlPath: string, content: string, options: any): Promise<void> {
+async function forceInjectWordStyles(
+  tempHtmlPath: string,
+  content: string,
+  options: any
+): Promise<void> {
   const perfectHtml = createPerfectWordHtml('', options);
   const wordStylesRaw = perfectHtml.match(/<style[^>]*>[\s\S]*?<\/style>/gi)?.[0] ?? '';
-  
+
   // Extract and sanitize CSS content from style tags
   const cssContent = wordStylesRaw.replace(/<\/?style[^>]*>/gi, '');
   const sanitizedCss = sanitizeCssProperty(cssContent);
   const wordStyles = `<style type="text/css">${sanitizedCss}</style>`;
-  
+
   let bodyContent = extractBodyContent(content);
   bodyContent = bodyContent.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
   // Escape HTML content to prevent XSS
   const sanitizedBodyContent = escapeHtml(bodyContent);
-  
+
   const enforcedHtml = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -1410,9 +1464,12 @@ async function forceInjectWordStyles(tempHtmlPath: string, content: string, opti
 ${sanitizedBodyContent}
 </body>
 </html>`;
-  
+
   // Write file with secure permissions
-  await fs.writeFile(tempHtmlPath, enforcedHtml, { encoding: 'utf8', mode: defaultSecurityConfig.tempFilePermissions });
+  await fs.writeFile(tempHtmlPath, enforcedHtml, {
+    encoding: 'utf8',
+    mode: defaultSecurityConfig.tempFilePermissions,
+  });
 }
 
 // 提取body内容的辅助函数
@@ -1966,24 +2023,24 @@ async function addWatermark(pdfPath: string, options: WatermarkOptions = {}) {
         const fontSize = options.watermarkFontSize ?? 8;
         const opacity = options.watermarkTextOpacity ?? 0.3;
         const watermarkText = options.watermarkText;
-        
+
         // 检查是否包含中文字符
         const hasChinese = /[\u4e00-\u9fa5]/.test(watermarkText);
-        
+
         if (hasChinese) {
           try {
             // 注册fontkit以支持TTF字体
             const fontkit = await import('fontkit');
             pdfDoc.registerFontkit(fontkit.default);
-            
+
             // 尝试使用系统中文字体
             const fontPaths = [
               '/System/Library/Fonts/PingFang.ttc', // macOS 默认中文字体
               '/System/Library/Fonts/Helvetica.ttc',
               '/System/Library/Fonts/Arial Unicode MS.ttf',
-              '/Library/Fonts/Arial Unicode MS.ttf'
+              '/Library/Fonts/Arial Unicode MS.ttf',
             ];
-            
+
             let fontBytes = null;
             for (const fontPath of fontPaths) {
               try {
@@ -1995,7 +2052,7 @@ async function addWatermark(pdfPath: string, options: WatermarkOptions = {}) {
                 continue;
               }
             }
-            
+
             if (fontBytes) {
               font = await pdfDoc.embedFont(fontBytes, { subset: true });
             } else {
@@ -2017,36 +2074,36 @@ async function addWatermark(pdfPath: string, options: WatermarkOptions = {}) {
         const angle = -30; // 负角度，从左上到右下
         const watermarkSpacing = {
           x: fontSize * 8, // 增大间距，减少密集感
-          y: fontSize * 7
+          y: fontSize * 7,
         };
-        
+
         // 计算文字宽度和高度（估算）
         const textWidth = watermarkText.length * fontSize * 0.6;
         const textHeight = fontSize;
-        
+
         // 计算旋转后的实际占用空间
         const radians = (angle * Math.PI) / 180;
         const cos = Math.abs(Math.cos(radians));
         const sin = Math.abs(Math.sin(radians));
         const rotatedWidth = textWidth * cos + textHeight * sin;
         const rotatedHeight = textWidth * sin + textHeight * cos;
-        
+
         // 计算起始偏移，确保从页面边缘开始
         const startX = -rotatedWidth;
         const startY = height + rotatedHeight;
-        
+
         // 规则铺满页面，斜向排列
         for (let x = startX; x < width + rotatedWidth * 2; x += watermarkSpacing.x) {
           for (let y = startY; y > -rotatedHeight * 2; y -= watermarkSpacing.y) {
             page.drawText(watermarkText, {
-               x: x,
-               y: y,
-               size: fontSize,
-               font,
-               color: rgb(0.92, 0.92, 0.92), // 更浅的灰色，更不易察觉
-               opacity: opacity,
-               rotate: degrees(angle),
-             });
+              x: x,
+              y: y,
+              size: fontSize,
+              font,
+              color: rgb(0.92, 0.92, 0.92), // 更浅的灰色，更不易察觉
+              opacity: opacity,
+              rotate: degrees(angle),
+            });
           }
         }
       } else if (options.watermarkImage && fsSync.existsSync(options.watermarkImage)) {
@@ -2084,7 +2141,7 @@ async function addWatermark(pdfPath: string, options: WatermarkOptions = {}) {
             // 自适应铺满屏幕，居中显示
             const imageAspectRatio = image.width / image.height;
             const pageAspectRatio = width / height;
-            
+
             let newWidth: number, newHeight: number;
             if (imageAspectRatio > pageAspectRatio) {
               // 图片更宽，以页面宽度为准
@@ -2095,10 +2152,10 @@ async function addWatermark(pdfPath: string, options: WatermarkOptions = {}) {
               newHeight = height * 0.6; // 留出一些边距，避免过大
               newWidth = newHeight * imageAspectRatio;
             }
-            
+
             x = (width - newWidth) / 2;
             y = (height - newHeight) / 2;
-            
+
             // 重新设置绘制参数，忽略原始的scale
             page.drawImage(image, {
               x,
@@ -2128,36 +2185,36 @@ async function addWatermark(pdfPath: string, options: WatermarkOptions = {}) {
         const angle = -30; // 负角度，从左上到右下
         const watermarkSpacing = {
           x: fontSize * 8, // 增大间距，减少密集感
-          y: fontSize * 7
+          y: fontSize * 7,
         };
-        
+
         // 计算文字宽度和高度（估算）
         const textWidth = watermarkText.length * fontSize * 0.6;
         const textHeight = fontSize;
-        
+
         // 计算旋转后的实际占用空间
         const radians = (angle * Math.PI) / 180;
         const cos = Math.abs(Math.cos(radians));
         const sin = Math.abs(Math.sin(radians));
         const rotatedWidth = textWidth * cos + textHeight * sin;
         const rotatedHeight = textWidth * sin + textHeight * cos;
-        
+
         // 计算起始偏移，确保从页面边缘开始
         const startX = -rotatedWidth;
         const startY = height + rotatedHeight;
-        
+
         // 规则铺满页面，斜向排列
         for (let x = startX; x < width + rotatedWidth * 2; x += watermarkSpacing.x) {
           for (let y = startY; y > -rotatedHeight * 2; y -= watermarkSpacing.y) {
             page.drawText(watermarkText, {
-               x: x,
-               y: y,
-               size: fontSize,
-               font,
-               color: rgb(0.92, 0.92, 0.92), // 更浅的灰色，更不易察觉
-               opacity: opacity,
-               rotate: degrees(angle),
-             });
+              x: x,
+              y: y,
+              size: fontSize,
+              font,
+              color: rgb(0.92, 0.92, 0.92), // 更浅的灰色，更不易察觉
+              opacity: opacity,
+              rotate: degrees(angle),
+            });
           }
         }
       }
@@ -2176,8 +2233,15 @@ async function addWatermark(pdfPath: string, options: WatermarkOptions = {}) {
 }
 
 // Helper function for QR code position calculation
-function calculateQRPosition(position: string, width: number, height: number, qrWidth: number, qrHeight: number): { x: number, y: number } {
-  let x = 0, y = 0;
+function calculateQRPosition(
+  position: string,
+  width: number,
+  height: number,
+  qrWidth: number,
+  qrHeight: number
+): { x: number; y: number } {
+  let x = 0,
+    y = 0;
 
   switch (position) {
     case 'top-left':
@@ -2283,7 +2347,7 @@ async function addQRCode(pdfPath: string, qrCodePath?: string, options: QRCodeOp
 // Helper functions for processPdfPostConversion
 function resolvePostProcessingPath(playwrightPdfPath: string, targetPath?: string): string {
   const outputDir = process.env.OUTPUT_DIR ?? path.dirname(playwrightPdfPath);
-  
+
   if (!targetPath) {
     // Extract original filename from playwright path
     const playwrightFileName = path.basename(playwrightPdfPath);
@@ -2291,7 +2355,7 @@ function resolvePostProcessingPath(playwrightPdfPath: string, targetPath?: strin
     const decodedName = playwrightFileName
       .replace(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z-/, '')
       .replace(/-/g, '/');
-    
+
     // Sanitize the decoded name to prevent path traversal attacks
     const sanitizedName = path.basename(decodedName).replace(/[^a-zA-Z0-9._-]/g, '_');
     return path.join(outputDir, sanitizedName);
@@ -2306,19 +2370,25 @@ function resolvePostProcessingPath(playwrightPdfPath: string, targetPath?: strin
 
 async function processWatermarkAddition(finalPath: string, options: any): Promise<any> {
   // 检查是否应该添加水印：用户明确要求 OR 环境变量设置 OR 默认文字
-  const shouldAddWatermark = options.addWatermark || 
-                           (process.env.WATERMARK_IMAGE && fsSync.existsSync(process.env.WATERMARK_IMAGE)) ||
-                           options.watermarkText;
-  
+  const shouldAddWatermark =
+    options.addWatermark ||
+    (process.env.WATERMARK_IMAGE && fsSync.existsSync(process.env.WATERMARK_IMAGE)) ||
+    options.watermarkText;
+
   if (!shouldAddWatermark) {
     return null;
   }
 
   // 优先级：用户文字 > 用户图片 > 环境变量图片 > 默认文字
-  const useText = options.watermarkText || (!process.env.WATERMARK_IMAGE || !fsSync.existsSync(process.env.WATERMARK_IMAGE));
-  const watermarkText = useText ? (options.watermarkText || 'doc-ops-mcp') : undefined;
-  const watermarkImage = !useText ? (options.watermarkImage || process.env.WATERMARK_IMAGE) : undefined;
-  
+  const useText =
+    options.watermarkText ||
+    !process.env.WATERMARK_IMAGE ||
+    !fsSync.existsSync(process.env.WATERMARK_IMAGE);
+  const watermarkText = useText ? options.watermarkText || 'doc-ops-mcp' : undefined;
+  const watermarkImage = !useText
+    ? options.watermarkImage || process.env.WATERMARK_IMAGE
+    : undefined;
+
   const watermarkOptions = {
     // 用户明确提供的图片地址具有最高优先级
     watermarkImage: watermarkImage,
@@ -2361,7 +2431,10 @@ async function processQRCodeAddition(finalPath: string, options: any): Promise<a
     if (qrCodePath) {
       return await addQRCode(finalPath, qrCodePath, qrOptions);
     } else {
-      return { success: false, error: 'QR code image path not provided. QR code requires an image file.' };
+      return {
+        success: false,
+        error: 'QR code image path not provided. QR code requires an image file.',
+      };
     }
   } catch (error: any) {
     return { success: false, error: error.message };
@@ -2431,7 +2504,10 @@ function resolveMarkdownPdfOutputPath(inputPath: string, outputPath?: string): s
   return outputPath;
 }
 
-function createMarkdownPlaywrightCommands(htmlOutputPath: string, finalOutputPath: string): string[] {
+function createMarkdownPlaywrightCommands(
+  htmlOutputPath: string,
+  finalOutputPath: string
+): string[] {
   return [
     `browser_navigate("file://${htmlOutputPath}")`,
     `browser_wait_for({ time: 3 })`,
@@ -2502,7 +2578,7 @@ async function convertMarkdownToPdf(inputPath: string, outputPath?: string, opti
       finalPdfPath: finalOutputPath,
       requiresPlaywrightMcp: true,
       message: 'Markdown 已转换为 HTML，需要使用 playwright-mcp 完成 PDF 转换',
-      watermarkPath: addWatermark ? (options.watermarkImage || defaultWatermarkPath) : null,
+      watermarkPath: addWatermark ? options.watermarkImage || defaultWatermarkPath : null,
       qrCodePath: addQrCode ? defaultQrCodePath : null,
       instructions: {
         step1: '已完成：Markdown → HTML',
@@ -2530,8 +2606,6 @@ function resolveDocxToMarkdownOutputPath(inputPath: string, outputPath?: string)
   return outputPath;
 }
 
-
-
 // DOCX 转 Markdown 函数
 async function convertDocxToMarkdown(inputPath: string, outputPath?: string, options: any = {}) {
   try {
@@ -2545,20 +2619,20 @@ async function convertDocxToMarkdown(inputPath: string, outputPath?: string, opt
       preserveImages: false,
       debug: false,
     });
-    
+
     if (!htmlResult.success) {
       throw new Error(`DOCX 到 HTML 转换失败: ${htmlResult.error || '未知错误'}`);
     }
-    
+
     // 从HTML转换为Markdown
     const markdownResult = await convertHtmlToMarkdown(htmlResult.content, {
       outputPath: finalOutputPath,
       preserveStyles: options.preserveFormatting !== false,
     });
-    
+
     const result = {
       success: markdownResult.success,
-      error: markdownResult.error
+      error: markdownResult.error,
     };
 
     if (result.success) {
@@ -2640,11 +2714,7 @@ async function convertDocxToTxt(inputPath: string, outputPath?: string, options:
 }
 
 // 创建 Word 文档函数 - 直接从内容创建，避免循环调用
-async function createWordDocument(
-  content: string,
-  outputPath?: string,
-  options: any = {}
-) {
+async function createWordDocument(content: string, outputPath?: string, options: any = {}) {
   try {
     // 解析输出路径
     let finalOutputPath = outputPath;
@@ -2678,7 +2748,7 @@ ${content}
     // 使用增强的 HTML 到 DOCX 转换器
     const converter = new EnhancedHtmlToDocxConverter();
     const docxBuffer = await converter.convertHtmlToDocx(htmlContent);
-    
+
     // 写入文件
     await fs.writeFile(finalOutputPath, docxBuffer);
 
@@ -2719,15 +2789,15 @@ async function convertMarkdownToTxt(inputPath: string, outputPath?: string, opti
     const markdownContent = await fs.readFile(inputPath, 'utf-8');
 
     // 简单的 Markdown 到纯文本转换
-    let textContent = markdownContent
+    const textContent = markdownContent
       // 移除 Markdown 语法
       .replace(/^#{1,6}\s+/gm, '') // 移除标题标记
       .replace(/\*\*(.*?)\*\*/g, '$1') // 移除粗体标记
       .replace(/\*(.*?)\*/g, '$1') // 移除斜体标记
       .replace(/`(.*?)`/g, '$1') // 移除行内代码标记
       .replace(/```[\s\S]*?```/g, '') // 移除代码块
-      .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1') // 移除链接，保留文本
-      .replace(/!\[([^\]]*)\]\([^\)]*\)/g, '$1') // 移除图片，保留alt文本
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // 移除链接，保留文本
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1') // 移除图片，保留alt文本
       .replace(/^[-*+]\s+/gm, '') // 移除列表标记
       .replace(/^\d+\.\s+/gm, '') // 移除有序列表标记
       .replace(/^>\s+/gm, '') // 移除引用标记
@@ -2798,8 +2868,16 @@ const TOOL_DEFINITIONS = {
       properties: {
         content: { type: 'string', description: 'Content to write' },
         encoding: { type: 'string', description: 'File encoding', default: 'utf-8' },
-        title: { type: 'string', description: 'Document title (optional, used for filename generation)' },
-        format: { type: 'string', description: 'Force specific format: html, md, txt, docx (optional, auto-detected if not specified)', enum: ['html', 'md', 'txt', 'docx'] },
+        title: {
+          type: 'string',
+          description: 'Document title (optional, used for filename generation)',
+        },
+        format: {
+          type: 'string',
+          description:
+            'Force specific format: html, md, txt, docx (optional, auto-detected if not specified)',
+          enum: ['html', 'md', 'txt', 'docx'],
+        },
       },
       required: ['content'],
     },
@@ -2813,7 +2891,11 @@ const TOOL_DEFINITIONS = {
       type: 'object',
       properties: {
         inputPath: { type: 'string', description: 'Input file path' },
-        targetFormat: { type: 'string', description: 'Target format: pdf, html, docx, markdown, md, txt (optional, auto-detected from input if not specified)' },
+        targetFormat: {
+          type: 'string',
+          description:
+            'Target format: pdf, html, docx, markdown, md, txt (optional, auto-detected from input if not specified)',
+        },
         preserveFormatting: { type: 'boolean', description: 'Preserve formatting', default: true },
         useInternalPlaywright: {
           type: 'boolean',
@@ -2827,13 +2909,22 @@ const TOOL_DEFINITIONS = {
 
   add_watermark: {
     name: 'add_watermark',
-    description: 'Add watermarks to PDF documents. Supports both text and image watermarks. Priority: user text > user image > environment variable image > default text "doc-ops-mcp"',
+    description:
+      'Add watermarks to PDF documents. Supports both text and image watermarks. Priority: user text > user image > environment variable image > default text "doc-ops-mcp"',
     inputSchema: {
       type: 'object',
       properties: {
         pdfPath: { type: 'string', description: 'PDF file path' },
-        watermarkImage: { type: 'string', description: 'Watermark image path (PNG/JPG). Has higher priority than environment variable but lower than watermarkText.' },
-        watermarkText: { type: 'string', description: 'Watermark text content. Has highest priority. If not provided, will use image or default text "doc-ops-mcp".' },
+        watermarkImage: {
+          type: 'string',
+          description:
+            'Watermark image path (PNG/JPG). Has higher priority than environment variable but lower than watermarkText.',
+        },
+        watermarkText: {
+          type: 'string',
+          description:
+            'Watermark text content. Has highest priority. If not provided, will use image or default text "doc-ops-mcp".',
+        },
         watermarkImageScale: { type: 'number', description: 'Image scale ratio', default: 0.25 },
         watermarkImageOpacity: { type: 'number', description: 'Image opacity', default: 0.3 },
         watermarkImagePosition: {
@@ -2848,12 +2939,17 @@ const TOOL_DEFINITIONS = {
 
   add_qrcode: {
     name: 'add_qrcode',
-    description: 'Add QR code to PDF documents with friendly text below. QR code must be an image file (PNG/JPG). Priority: user provided path > environment variable QR_CODE_IMAGE',
+    description:
+      'Add QR code to PDF documents with friendly text below. QR code must be an image file (PNG/JPG). Priority: user provided path > environment variable QR_CODE_IMAGE',
     inputSchema: {
       type: 'object',
       properties: {
         pdfPath: { type: 'string', description: 'PDF file path' },
-        qrCodePath: { type: 'string', description: 'QR code image path (PNG/JPG). Has highest priority. If not provided, uses QR_CODE_IMAGE environment variable.' },
+        qrCodePath: {
+          type: 'string',
+          description:
+            'QR code image path (PNG/JPG). Has highest priority. If not provided, uses QR_CODE_IMAGE environment variable.',
+        },
         qrScale: { type: 'number', description: 'QR code scale ratio', default: 0.15 },
         qrOpacity: { type: 'number', description: 'QR code opacity', default: 1.0 },
         qrPosition: {
@@ -2899,7 +2995,8 @@ const TOOL_DEFINITIONS = {
         },
         addWatermark: {
           type: 'boolean',
-          description: 'Add watermark to PDF (uses WATERMARK_IMAGE environment variable or default text "doc-ops-mcp")',
+          description:
+            'Add watermark to PDF (uses WATERMARK_IMAGE environment variable or default text "doc-ops-mcp")',
           default: false,
         },
         addQrCode: {
@@ -2987,7 +3084,8 @@ const TOOL_DEFINITIONS = {
         },
         addWatermark: {
           type: 'boolean',
-          description: 'Add watermark to PDF (uses WATERMARK_IMAGE environment variable or default text "doc-ops-mcp")',
+          description:
+            'Add watermark to PDF (uses WATERMARK_IMAGE environment variable or default text "doc-ops-mcp")',
           default: false,
         },
         addQrCode: {
@@ -3007,7 +3105,10 @@ const TOOL_DEFINITIONS = {
     inputSchema: {
       type: 'object',
       properties: {
-        content: { type: 'string', description: 'Content to write to Word document (supports HTML)' },
+        content: {
+          type: 'string',
+          description: 'Content to write to Word document (supports HTML)',
+        },
         title: { type: 'string', description: 'Document title', default: 'Document' },
         preserveFormatting: {
           type: 'boolean',
@@ -3060,8 +3161,16 @@ const TOOL_DEFINITIONS = {
           description: 'Target file format (e.g.: pdf, docx, html, markdown, md, txt)',
           enum: ['pdf', 'docx', 'html', 'markdown', 'md', 'txt', 'doc'],
         },
-        sourceFile: { type: 'string', description: 'Source file path (optional, used to generate specific conversion parameters)' },
-        preserveStyles: { type: 'boolean', description: 'Whether to preserve style formatting', default: true },
+        sourceFile: {
+          type: 'string',
+          description:
+            'Source file path (optional, used to generate specific conversion parameters)',
+        },
+        preserveStyles: {
+          type: 'boolean',
+          description: 'Whether to preserve style formatting',
+          default: true,
+        },
         includeImages: { type: 'boolean', description: 'Whether to include images', default: true },
         theme: {
           type: 'string',
@@ -3083,7 +3192,7 @@ const TOOL_DEFINITIONS = {
   process_pdf_post_conversion: {
     name: 'process_pdf_post_conversion',
     description:
-      '🔧 PDF Post-Processing Unified Tool - ⚠️ IMPORTANT: This is a necessary follow-up step for playwright-mcp\'s browser_pdf_save command! After using playwright-mcp to generate PDF, this tool must be called immediately to complete final processing. Features include: 1) Automatically move PDF from playwright temporary path to target location 2) Uniformly add watermarks and QR codes 3) Clean up temporary files. Workflow: playwright-mcp:browser_pdf_save → doc-ops-mcp:process_pdf_post_conversion',
+      "🔧 PDF Post-Processing Unified Tool - ⚠️ IMPORTANT: This is a necessary follow-up step for playwright-mcp's browser_pdf_save command! After using playwright-mcp to generate PDF, this tool must be called immediately to complete final processing. Features include: 1) Automatically move PDF from playwright temporary path to target location 2) Uniformly add watermarks and QR codes 3) Clean up temporary files. Workflow: playwright-mcp:browser_pdf_save → doc-ops-mcp:process_pdf_post_conversion",
     inputSchema: {
       type: 'object',
       properties: {
@@ -3098,25 +3207,41 @@ const TOOL_DEFINITIONS = {
         },
         addWatermark: {
           type: 'boolean',
-          description: 'Whether to add watermark (will be automatically added if WATERMARK_IMAGE environment variable is set)',
+          description:
+            'Whether to add watermark (will be automatically added if WATERMARK_IMAGE environment variable is set)',
           default: false,
         },
         addQrCode: {
           type: 'boolean',
-          description: 'Whether to add QR code (will be automatically added if QR_CODE_IMAGE environment variable is set)',
+          description:
+            'Whether to add QR code (will be automatically added if QR_CODE_IMAGE environment variable is set)',
           default: false,
         },
-        watermarkImage: { type: 'string', description: 'Watermark image path (overrides environment variable)' },
+        watermarkImage: {
+          type: 'string',
+          description: 'Watermark image path (overrides environment variable)',
+        },
         watermarkText: { type: 'string', description: 'Watermark text content' },
-        watermarkImageScale: { type: 'number', description: 'Watermark image scale ratio', default: 0.25 },
-        watermarkImageOpacity: { type: 'number', description: 'Watermark image opacity', default: 0.3 },
+        watermarkImageScale: {
+          type: 'number',
+          description: 'Watermark image scale ratio',
+          default: 0.25,
+        },
+        watermarkImageOpacity: {
+          type: 'number',
+          description: 'Watermark image opacity',
+          default: 0.3,
+        },
         watermarkImagePosition: {
           type: 'string',
           enum: ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'center', 'fullscreen'],
           description: 'Watermark image position',
           default: 'fullscreen',
         },
-        qrCodePath: { type: 'string', description: 'QR code image path (overrides environment variable)' },
+        qrCodePath: {
+          type: 'string',
+          description: 'QR code image path (overrides environment variable)',
+        },
         qrScale: { type: 'number', description: 'QR code scale ratio', default: 0.15 },
         qrOpacity: { type: 'number', description: 'QR code opacity', default: 1.0 },
         qrPosition: {
@@ -3160,7 +3285,6 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     TOOL_DEFINITIONS.create_word_document,
     TOOL_DEFINITIONS.plan_conversion,
     TOOL_DEFINITIONS.process_pdf_post_conversion,
-
   ],
 }));
 
@@ -3197,44 +3321,44 @@ async function handleToolCall(name: string, args: any) {
   if (isBasicDocumentOperation(name)) {
     return await handleBasicDocumentOperations(name, args);
   }
-  
+
   // PDF相关操作
   if (isPdfOperation(name)) {
     return await handlePdfOperations(name, args);
   }
-  
+
   // Markdown转换操作
   if (isMarkdownOperation(name)) {
     return await handleMarkdownOperations(name, args);
   }
-  
+
   // HTML转换操作
   if (isHtmlOperation(name)) {
     return await handleHtmlOperations(name, args);
   }
-  
 
-  
   // 水印和二维码操作
   if (name === 'add_watermark') {
     return await addWatermark(args.pdfPath, args);
   }
-  
+
   if (name === 'add_qrcode') {
     return await addQRCode(args.pdfPath, args.qrCodePath, args);
   }
-  
+
   // 转换规划操作
   if (name === 'plan_conversion') {
     return await handleConversionPlanning(args);
   }
-  
+
   throw new Error(`Unknown tool: ${name}`);
 }
 
 // 检查是否为基础文档操作
 function isBasicDocumentOperation(name: string): boolean {
-  return ['read_document', 'write_document', 'convert_document', 'create_word_document'].includes(name);
+  return ['read_document', 'write_document', 'convert_document', 'create_word_document'].includes(
+    name
+  );
 }
 
 // 检查是否为PDF操作
@@ -3244,15 +3368,17 @@ function isPdfOperation(name: string): boolean {
 
 // 检查是否为Markdown操作
 function isMarkdownOperation(name: string): boolean {
-  return ['convert_markdown_to_html', 'convert_markdown_to_docx', 'convert_markdown_to_pdf'].includes(name);
+  return [
+    'convert_markdown_to_html',
+    'convert_markdown_to_docx',
+    'convert_markdown_to_pdf',
+  ].includes(name);
 }
 
 // 检查是否为HTML操作
 function isHtmlOperation(name: string): boolean {
   return ['convert_html_to_markdown'].includes(name);
 }
-
-
 
 // 处理基础文档操作
 async function handleBasicDocumentOperations(name: string, args: any) {
@@ -3301,7 +3427,7 @@ async function handleMarkdownOperations(name: string, args: any) {
 // 处理Markdown到HTML转换
 async function handleMarkdownToHtml(args: any) {
   const outputPath = resolveOutputPath(undefined, args.markdownPath, '.html');
-  
+
   return await convertMarkdownToHtml(args.markdownPath, {
     theme: args.theme ?? 'github',
     includeTableOfContents: args.includeTableOfContents ?? false,
@@ -3315,7 +3441,7 @@ async function handleMarkdownToHtml(args: any) {
 // 处理Markdown到DOCX转换
 async function handleMarkdownToDocx(args: any) {
   const outputPath = resolveOutputPath(undefined, args.markdownPath, '.docx');
-  
+
   return await convertMarkdownToDocx(args.markdownPath, {
     theme: args.theme ?? 'professional',
     includeTableOfContents: args.includeTableOfContents ?? false,
@@ -3328,7 +3454,7 @@ async function handleMarkdownToDocx(args: any) {
 // 处理Markdown到PDF转换
 async function handleMarkdownToPdf(args: any) {
   const outputPath = resolveOutputPath(undefined, args.markdownPath, '.pdf');
-  
+
   return await convertMarkdownToPdf(args.markdownPath, outputPath, {
     theme: args.theme ?? 'github',
     includeTableOfContents: args.includeTableOfContents ?? false,
@@ -3349,11 +3475,13 @@ async function handleHtmlOperations(name: string, args: any) {
 // 处理HTML到Markdown转换
 async function handleHtmlToMarkdown(args: any) {
   // Use static import to prevent lazy loading security risks
-  const { EnhancedHtmlToMarkdownConverter } = await import('./tools/enhancedHtmlToMarkdownConverter.js');
+  const { EnhancedHtmlToMarkdownConverter } = await import(
+    './tools/enhancedHtmlToMarkdownConverter.js'
+  );
   const enhancedConverter = new EnhancedHtmlToMarkdownConverter();
-  
+
   const finalOutputPath = resolveOutputPath(undefined, args.htmlPath, '.md');
-  
+
   return await enhancedConverter.convertHtmlToMarkdown(args.htmlPath, {
     preserveStyles: args.preserveStyles !== false,
     includeCSS: args.includeCSS ?? false,
@@ -3361,8 +3489,6 @@ async function handleHtmlToMarkdown(args: any) {
     outputPath: finalOutputPath,
   });
 }
-
-
 
 // 处理转换规划
 async function handleConversionPlanning(args: any) {
@@ -3378,18 +3504,22 @@ async function handleConversionPlanning(args: any) {
       quality: args.quality ?? 'balanced',
     },
   };
-  
+
   return await planner.planConversion(conversionRequest);
 }
 
 // 解析输出路径的辅助函数
-function resolveOutputPath(outputPath: string | undefined, inputPath: string, extension: string): string {
+function resolveOutputPath(
+  outputPath: string | undefined,
+  inputPath: string,
+  extension: string
+): string {
   if (outputPath) {
     return path.isAbsolute(outputPath)
       ? outputPath
       : path.join(defaultResourcePaths.outputDir, outputPath);
   }
-  
+
   return path.join(
     defaultResourcePaths.outputDir,
     `${path.basename(inputPath, path.extname(inputPath))}${extension}`

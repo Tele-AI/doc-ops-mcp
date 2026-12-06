@@ -63,7 +63,7 @@ class HtmlConverter {
     if (!html || typeof html !== 'string') {
       return '';
     }
-    
+
     // 移除潜在的危险标签和属性
     return html
       .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
@@ -193,7 +193,7 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
       // 导入安全配置函数
       const { validateAndSanitizePath } = require('../security/securityConfig');
       const allowedPaths = [path.dirname(inputPath), process.cwd()];
-      
+
       // 生成输出路径
       const rawOutputPath = this.options.outputPath || inputPath.replace(/\.html?$/i, '.md');
       const outputPath = validateAndSanitizePath(rawOutputPath, allowedPaths);
@@ -259,7 +259,7 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
       // 导入安全配置函数
       const { validateAndSanitizePath } = require('../security/securityConfig');
       const allowedPaths = [path.dirname(inputPath), process.cwd()];
-      
+
       // 生成输出路径
       const rawOutputPath = this.options.outputPath || inputPath.replace(/\.html?$/i, '.txt');
       const outputPath = validateAndSanitizePath(rawOutputPath, allowedPaths);
@@ -325,7 +325,7 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
       // 导入安全配置函数
       const { validateAndSanitizePath } = require('../security/securityConfig');
       const allowedPaths = [path.dirname(inputPath), process.cwd()];
-      
+
       // 生成输出路径
       const rawOutputPath =
         options.outputPath || this.options.outputPath || inputPath.replace(/\.html?$/i, '.docx');
@@ -607,7 +607,17 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
     const elementStyles = this.parseElementStyles(element);
     const paragraphConfig = this.createParagraphConfig(elementStyles);
 
-    return this.createParagraphByTag(tagName, text, paragraphConfig, elementStyles, baseFontSize, baseFontFamily, $, element, docxOptions);
+    return this.createParagraphByTag(
+      tagName,
+      text,
+      paragraphConfig,
+      elementStyles,
+      baseFontSize,
+      baseFontFamily,
+      $,
+      element,
+      docxOptions
+    );
   }
 
   /**
@@ -669,18 +679,60 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
   /**
    * 根据标签创建段落
    */
-  private createParagraphByTag(tagName: string, text: string, paragraphConfig: any, elementStyles: any, baseFontSize: number, baseFontFamily: string, $: any, element: any, docxOptions: any): any {
+  private createParagraphByTag(
+    tagName: string,
+    text: string,
+    paragraphConfig: any,
+    elementStyles: any,
+    baseFontSize: number,
+    baseFontFamily: string,
+    $: any,
+    element: any,
+    docxOptions: any
+  ): any {
     switch (tagName) {
       case 'h1':
-        return this.createHeadingParagraph(paragraphConfig, text, elementStyles, baseFontSize, baseFontFamily, HeadingLevel.HEADING_1, 1.5);
+        return this.createHeadingParagraph(
+          paragraphConfig,
+          text,
+          elementStyles,
+          baseFontSize,
+          baseFontFamily,
+          HeadingLevel.HEADING_1,
+          1.5
+        );
       case 'h2':
-        return this.createHeadingParagraph(paragraphConfig, text, elementStyles, baseFontSize, baseFontFamily, HeadingLevel.HEADING_2, 1.3);
+        return this.createHeadingParagraph(
+          paragraphConfig,
+          text,
+          elementStyles,
+          baseFontSize,
+          baseFontFamily,
+          HeadingLevel.HEADING_2,
+          1.3
+        );
       case 'h3':
-        return this.createHeadingParagraph(paragraphConfig, text, elementStyles, baseFontSize, baseFontFamily, HeadingLevel.HEADING_3, 1.1);
+        return this.createHeadingParagraph(
+          paragraphConfig,
+          text,
+          elementStyles,
+          baseFontSize,
+          baseFontFamily,
+          HeadingLevel.HEADING_3,
+          1.1
+        );
       case 'h4':
       case 'h5':
       case 'h6':
-        return this.createHeadingParagraph(paragraphConfig, text, elementStyles, baseFontSize, baseFontFamily, undefined, 1.0);
+        return this.createHeadingParagraph(
+          paragraphConfig,
+          text,
+          elementStyles,
+          baseFontSize,
+          baseFontFamily,
+          undefined,
+          1.0
+        );
       case 'p':
       case 'div':
         return this.createContentParagraph(paragraphConfig, $, element, docxOptions);
@@ -691,14 +743,28 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
       case 'blockquote':
         return this.createBlockquoteParagraph(paragraphConfig, $, element, docxOptions);
       default:
-        return this.createDefaultParagraph(text, paragraphConfig, elementStyles, baseFontSize, baseFontFamily);
+        return this.createDefaultParagraph(
+          text,
+          paragraphConfig,
+          elementStyles,
+          baseFontSize,
+          baseFontFamily
+        );
     }
   }
 
   /**
    * 创建标题段落
    */
-  private createHeadingParagraph(paragraphConfig: any, text: string, elementStyles: any, baseFontSize: number, baseFontFamily: string, headingLevel?: any, sizeMultiplier: number = 1.0): any {
+  private createHeadingParagraph(
+    paragraphConfig: any,
+    text: string,
+    elementStyles: any,
+    baseFontSize: number,
+    baseFontFamily: string,
+    headingLevel?: any,
+    sizeMultiplier: number = 1.0
+  ): any {
     if (headingLevel) {
       paragraphConfig.heading = headingLevel;
     }
@@ -707,8 +773,8 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
         text: text,
         bold: true,
         size: elementStyles.fontSize ?? baseFontSize * sizeMultiplier,
-      font: elementStyles.fontFamily ?? baseFontFamily,
-      color: elementStyles.color ?? '000000',
+        font: elementStyles.fontFamily ?? baseFontFamily,
+        color: elementStyles.color ?? '000000',
       }),
     ];
     return new Paragraph(paragraphConfig);
@@ -717,7 +783,12 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
   /**
    * 创建内容段落
    */
-  private createContentParagraph(paragraphConfig: any, $: any, element: any, docxOptions: any): any {
+  private createContentParagraph(
+    paragraphConfig: any,
+    $: any,
+    element: any,
+    docxOptions: any
+  ): any {
     paragraphConfig.children = this.processInlineElementsToDocx($, element, docxOptions);
     return new Paragraph(paragraphConfig);
   }
@@ -756,7 +827,12 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
   /**
    * 创建引用段落
    */
-  private createBlockquoteParagraph(paragraphConfig: any, $: any, element: any, docxOptions: any): any {
+  private createBlockquoteParagraph(
+    paragraphConfig: any,
+    $: any,
+    element: any,
+    docxOptions: any
+  ): any {
     paragraphConfig.children = this.processInlineElementsToDocx($, element, docxOptions);
     paragraphConfig.indent = { left: 720 }; // 0.5英寸缩进
     paragraphConfig.border = {
@@ -772,16 +848,22 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
   /**
    * 创建默认段落
    */
-  private createDefaultParagraph(text: string, paragraphConfig: any, elementStyles: any, baseFontSize: number, baseFontFamily: string): any {
+  private createDefaultParagraph(
+    text: string,
+    paragraphConfig: any,
+    elementStyles: any,
+    baseFontSize: number,
+    baseFontFamily: string
+  ): any {
     if (text) {
       paragraphConfig.children = [
         new TextRun({
           text: text,
           size: elementStyles.fontSize ?? baseFontSize,
-      font: elementStyles.fontFamily ?? baseFontFamily,
-      color: elementStyles.color ?? '000000',
-      bold: elementStyles.bold ?? false,
-      italics: elementStyles.italic ?? false,
+          font: elementStyles.fontFamily ?? baseFontFamily,
+          color: elementStyles.color ?? '000000',
+          bold: elementStyles.bold ?? false,
+          italics: elementStyles.italic ?? false,
           underline: elementStyles.underline ? {} : undefined,
           strike: elementStyles.strikethrough ?? false,
         }),
@@ -820,7 +902,12 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
   /**
    * 处理单个节点转换为TextRun
    */
-  private processNodeToTextRun($: any, node: any, baseFontSize: number, baseFontFamily: string): any {
+  private processNodeToTextRun(
+    $: any,
+    node: any,
+    baseFontSize: number,
+    baseFontFamily: string
+  ): any {
     if (node.type === 'text') {
       return this.processTextNodeToTextRun($, node, baseFontSize, baseFontFamily);
     } else if (node.type === 'tag') {
@@ -832,7 +919,12 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
   /**
    * 处理文本节点转换为TextRun
    */
-  private processTextNodeToTextRun($: any, node: any, baseFontSize: number, baseFontFamily: string): any {
+  private processTextNodeToTextRun(
+    $: any,
+    node: any,
+    baseFontSize: number,
+    baseFontFamily: string
+  ): any {
     const rawText = $(node).text();
     const sanitizedText = this.sanitizeHtml(rawText);
     if (sanitizedText.trim()) {
@@ -848,7 +940,12 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
   /**
    * 处理标签节点转换为TextRun
    */
-  private processTagNodeToTextRun($: any, node: any, baseFontSize: number, baseFontFamily: string): any {
+  private processTagNodeToTextRun(
+    $: any,
+    node: any,
+    baseFontSize: number,
+    baseFontFamily: string
+  ): any {
     const $node = $(node);
     const tagName = $node.prop('tagName')?.toLowerCase();
     const rawText = $node.text();
@@ -856,7 +953,13 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
 
     if (text.trim()) {
       const styles = this.parseElementStyles($node);
-      const textRunConfig = this.createTextRunConfig(text, styles, tagName, baseFontSize, baseFontFamily);
+      const textRunConfig = this.createTextRunConfig(
+        text,
+        styles,
+        tagName,
+        baseFontSize,
+        baseFontFamily
+      );
       return new TextRun(textRunConfig);
     }
     return null;
@@ -865,7 +968,13 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
   /**
    * 创建TextRun配置
    */
-  private createTextRunConfig(text: string, styles: any, tagName: string, baseFontSize: number, baseFontFamily: string): any {
+  private createTextRunConfig(
+    text: string,
+    styles: any,
+    tagName: string,
+    baseFontSize: number,
+    baseFontFamily: string
+  ): any {
     const textRunConfig: any = {
       text: text,
       size: styles.fontSize ?? baseFontSize,
@@ -915,7 +1024,7 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
       const textRunConfig: any = {
         text: text,
         size: styles.fontSize ?? baseFontSize,
-      font: styles.fontFamily ?? baseFontFamily,
+        font: styles.fontFamily ?? baseFontFamily,
       };
 
       this.applyFallbackStyles(textRunConfig, styles);
@@ -1067,28 +1176,28 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
    */
   private optimizeParagraphSpacing(element: any): any {
     const spacing: any = {};
-    
+
     // 设置默认段落间距
     spacing.before = 240; // 12pt
-    spacing.after = 240;  // 12pt
-    
+    spacing.after = 240; // 12pt
+
     // 根据元素类型调整间距
     const tagName = element.prop('tagName')?.toLowerCase();
     if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(tagName)) {
       spacing.before = 400; // 20pt
-      spacing.after = 240;  // 12pt
+      spacing.after = 240; // 12pt
     }
-    
+
     if (tagName === 'pre') {
       spacing.before = 240; // 12pt
-      spacing.after = 240;  // 12pt
+      spacing.after = 240; // 12pt
     }
-    
+
     if (tagName === 'br') {
       spacing.before = 160; // 8pt
-      spacing.after = 160;  // 8pt
+      spacing.after = 160; // 8pt
     }
-    
+
     return spacing;
   }
 
@@ -1098,9 +1207,9 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
   private optimizeTextAlignment(tagName?: string): any {
     const config: any = {
       wordWrap: true,
-      breakWords: true
+      breakWords: true,
     };
-    
+
     // 根据元素类型设置对齐方式
     if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(tagName || '')) {
       config.alignment = AlignmentType.LEFT;
@@ -1109,7 +1218,7 @@ HTML 转 PDF 转换 - 需要 playwright-mcp 完成
     } else {
       config.alignment = AlignmentType.JUSTIFIED; // 两端对齐
     }
-    
+
     return config;
   }
 

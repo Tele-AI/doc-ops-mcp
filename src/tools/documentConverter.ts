@@ -91,12 +91,12 @@ export class DocumentConverter {
           enabled: true,
           text: 'doc-ops-mcp',
           opacity: 0.015, // 极低透明度（1.5%）
-          fontSize: 8,    // 超小字体（8px）
-          rotation: -20,  // 轻微旋转
+          fontSize: 8, // 超小字体（8px）
+          rotation: -20, // 轻微旋转
           spacing: {
-            x: 600,  // 合适的水平间距
-            y: 500   // 合适的垂直间距
-          }
+            x: 600, // 合适的水平间距
+            y: 500, // 合适的垂直间距
+          },
         };
       }
 
@@ -420,7 +420,6 @@ export class DocumentConverter {
         yPosition -= lineHeight * (line.isHeading ? 1.5 : 1);
       }
 
-      
       const pdfBytes = await pdfDoc.save();
 
       const writeFile = promisify(fs.writeFile);
@@ -903,14 +902,14 @@ export class DocumentConverter {
     fontSize: number
   ): Array<{ text: string; isHeading: boolean }> {
     const trimmedLine = line.trim();
-    
+
     if (!trimmedLine) {
       return [{ text: '', isHeading: false }];
     }
 
     const isHeading = this.isMarkdownHeading(trimmedLine);
     const text = this.removeMarkdownHeadingMarkers(trimmedLine, isHeading);
-    
+
     return this.wrapTextToLines(text, maxWidth, fontSize, isHeading);
   }
 
@@ -1109,7 +1108,7 @@ export class DocumentConverter {
           }
         })
         // 最后再次检查，替换任何剩余的非ASCII字符
-        .replace(/[^\x00-\x7F]/g, '?')
+        .replace(/[^\x00-\x7F]/g, '?') // eslint-disable-line no-control-regex -- intentional control-char sanitization
     );
   }
 
@@ -1138,17 +1137,17 @@ export class DocumentConverter {
 
     const { width, height } = page.getSize();
     const { StandardFonts, rgb } = await import('pdf-lib');
-    
+
     // 企业微信风格水印配置 - 最下层，超小字体
     const config = {
       text: watermarkConfig.text || 'doc-ops-mcp',
       opacity: watermarkConfig.opacity || 0.015, // 极低透明度（1.5%）
-      fontSize: watermarkConfig.fontSize || 8,    // 超小字体（8px）
+      fontSize: watermarkConfig.fontSize || 8, // 超小字体（8px）
       rotation: watermarkConfig.rotation || -20, // 轻微旋转
       spacing: {
-        x: watermarkConfig.spacing?.x || 600,  // 合适的水平间距
-        y: watermarkConfig.spacing?.y || 500   // 合适的垂直间距
-      }
+        x: watermarkConfig.spacing?.x || 600, // 合适的水平间距
+        y: watermarkConfig.spacing?.y || 500, // 合适的垂直间距
+      },
     };
 
     // 如果提供了图片路径，优先使用图片水印
@@ -1157,7 +1156,7 @@ export class DocumentConverter {
         const readFile = promisify(fs.readFile);
         const imageBytes = await readFile(watermarkConfig.imagePath);
         let image;
-        
+
         // 根据文件扩展名判断图片类型
         const ext = watermarkConfig.imagePath.toLowerCase().split('.').pop();
         if (ext === 'png') {
@@ -1165,14 +1164,14 @@ export class DocumentConverter {
         } else if (ext === 'jpg' || ext === 'jpeg') {
           image = await pdfDoc.embedJpg(imageBytes);
         } else {
-           console.warn('不支持的图片格式，使用文字水印');
-           await this.addTextWatermark(page, config, width, height, pdfDoc);
-           return;
-         }
+          console.warn('不支持的图片格式，使用文字水印');
+          await this.addTextWatermark(page, config, width, height, pdfDoc);
+          return;
+        }
 
         // 绘制图片水印
         const imageSize = Math.min(width, height) * 0.3; // 图片大小为页面最小边的30%
-        
+
         // 计算水印位置，规则铺满页面
         for (let x = -imageSize; x < width + imageSize; x += config.spacing.x) {
           for (let y = -imageSize; y < height + imageSize; y += config.spacing.y) {
@@ -1190,19 +1189,25 @@ export class DocumentConverter {
           }
         }
       } catch (error) {
-         console.warn('图片水印添加失败，使用文字水印:', error);
-         await this.addTextWatermark(page, config, width, height, pdfDoc);
-       }
+        console.warn('图片水印添加失败，使用文字水印:', error);
+        await this.addTextWatermark(page, config, width, height, pdfDoc);
+      }
     } else {
-       // 使用文字水印
-       await this.addTextWatermark(page, config, width, height, pdfDoc);
-     }
+      // 使用文字水印
+      await this.addTextWatermark(page, config, width, height, pdfDoc);
+    }
   }
 
   /**
    * 添加文字水印
    */
-  private async addTextWatermark(page: any, config: any, width: number, height: number, pdfDoc?: any): Promise<void> {
+  private async addTextWatermark(
+    page: any,
+    config: any,
+    width: number,
+    height: number,
+    pdfDoc?: any
+  ): Promise<void> {
     const { StandardFonts, rgb } = await import('pdf-lib');
     // 如果没有传入pdfDoc，尝试从page获取，否则创建新的字体
     let font;
@@ -1212,27 +1217,27 @@ export class DocumentConverter {
       // 如果无法获取字体，使用默认字体
       font = StandardFonts.Helvetica;
     }
-    
+
     // 企业微信风格：在整个页面均匀分布水印，但密度极低
     const margin = 80; // 页边距
     const effectiveWidth = width - 2 * margin;
     const effectiveHeight = height - 2 * margin;
-    
+
     // 计算水印网格，确保均匀分布但不密集
     const cols = Math.max(2, Math.floor(effectiveWidth / config.spacing.x));
     const rows = Math.max(2, Math.floor(effectiveHeight / config.spacing.y));
-    
+
     // 企业微信风格：使用更自然的灰色和极低透明度
     for (let row = 0; row <= rows; row++) {
       for (let col = 0; col <= cols; col++) {
         // 计算位置，确保均匀分布
         const x = margin + (col * effectiveWidth) / cols;
         const y = margin + (row * effectiveHeight) / rows;
-        
+
         // 添加轻微随机偏移，使水印看起来更自然
         const offsetX = (Math.random() - 0.5) * 20;
         const offsetY = (Math.random() - 0.5) * 20;
-        
+
         page.drawText(config.text, {
           x: x + offsetX,
           y: y + offsetY,

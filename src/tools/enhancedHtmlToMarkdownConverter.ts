@@ -38,7 +38,7 @@ class EnhancedHtmlToMarkdownConverter {
     if (!html || typeof html !== 'string') {
       return '';
     }
-    
+
     // 移除潜在的危险标签和属性
     return html
       .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
@@ -99,7 +99,7 @@ class EnhancedHtmlToMarkdownConverter {
       // 导入安全配置函数
       const { validateAndSanitizePath } = require('../security/securityConfig');
       // 移除路径限制，允许访问任意目录（与index.ts中的validatePath函数保持一致）
-      
+
       // 生成输出路径
       const rawOutputPath = this.options.outputPath || inputPath.replace(/\.html?$/i, '.md');
       const outputPath = validateAndSanitizePath(rawOutputPath, []);
@@ -198,7 +198,7 @@ class EnhancedHtmlToMarkdownConverter {
       if (src || dataOriginalPath) {
         const imagePath = dataOriginalPath ?? src;
 
-      let finalPath = src ?? imagePath;
+        let finalPath = src ?? imagePath;
 
         // 确保图片路径正确
         if (
@@ -338,7 +338,7 @@ class EnhancedHtmlToMarkdownConverter {
   private convertImageToMarkdown(element: any): string {
     const src = element.attr('src');
     const alt = element.attr('alt') ?? 'Image';
-        const title = element.attr('title') ?? '';
+    const title = element.attr('title') ?? '';
     const dataOriginalPath = element.attr('data-original-path');
 
     const imagePath = dataOriginalPath || src;
@@ -472,7 +472,7 @@ class EnhancedHtmlToMarkdownConverter {
   private processInlineImage($node: any): string {
     const src = $node.attr('src');
     const alt = $node.attr('alt') ?? 'Image';
-      const title = $node.attr('title') ?? '';
+    const title = $node.attr('title') ?? '';
     const dataOriginalPath = $node.attr('data-original-path');
 
     const imagePath = dataOriginalPath || src;
