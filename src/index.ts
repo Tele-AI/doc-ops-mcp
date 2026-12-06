@@ -1974,7 +1974,8 @@ async function addWatermark(pdfPath: string, options: WatermarkOptions = {}) {
           try {
             // 注册fontkit以支持TTF字体
             const fontkit = await import('fontkit');
-            pdfDoc.registerFontkit(fontkit.default);
+            // fontkit 3.x 为纯 ESM，无 default 导出；兼容 2.x 的 CJS 形态
+            pdfDoc.registerFontkit((fontkit as any).default ?? fontkit);
             
             // 尝试使用系统中文字体
             const fontPaths = [

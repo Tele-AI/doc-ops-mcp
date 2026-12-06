@@ -28,9 +28,9 @@
     "@types/marked": "^5.0.2",
     "cheerio": "^1.0.0-rc.12",
     "docx": "^9.5.1",
-    "fontkit": "^2.0.4",
+    "fontkit": "^3.0.0",
     "jszip": "^3.10.1",
-    "marked": "^15.0.12",
+    "marked": "^18.3.0",
     "pdf-lib": "^1.17.1",
     "word-extractor": "^1.0.4",
     "xml2js": "^0.6.2"
